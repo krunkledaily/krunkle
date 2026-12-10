@@ -494,10 +494,12 @@
 
 .dot {
   position: absolute;
-  width: 8px;
-  height: 8px;
-  background-color: rgba(255, 255, 255, 0.45);
+  width: 10px;
+  height: 10px;
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 2px solid rgba(0, 0, 0, 0.7);
   border-radius: 50%;
+  box-sizing: border-box;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
