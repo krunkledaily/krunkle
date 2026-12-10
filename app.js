@@ -347,7 +347,6 @@ function submitGuess() {
     topfinal.style.display = 'flex'
     aftercard.style.display = 'flex'
 }
-
 function buildItemRow(r) {
     const krcolor = r.row[4] || 'white'
 
