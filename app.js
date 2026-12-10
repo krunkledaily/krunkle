@@ -563,6 +563,7 @@ function showMapRound() {
             nh,
             stats: sendResult(`m${mapIndex}`, { x: guess.fx.toFixed(4), y: guess.fy.toFixed(4) })
         })
+        saveProgress()
 
         answerPin.style.left = `${afx * 100}%`
         answerPin.style.top = `${afy * 100}%`
