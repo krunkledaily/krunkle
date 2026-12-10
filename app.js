@@ -332,6 +332,7 @@ function submitGuess() {
         logRatio,
         stats: sendResult(`q${index}`, { acc: logRatio.toFixed(3) })
     })
+    saveProgress()
 
     midrow.classList.add('answered')
     input.style.display = 'none'
