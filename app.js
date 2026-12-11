@@ -606,7 +606,7 @@ function buildMapRow(r, i) {
 
     const text = document.createElement('div')
     text.className = 'resulttext'
-    const name = makeLabel('infotext', `Location ${i + 1}`)
+    const name = makeLabel('infotext', r.row[5] || `Location ${i + 1}`)
     name.style.textAlign = 'left'
     text.appendChild(name)
 
@@ -842,7 +842,7 @@ function makeSectionTitle(text) {
 }
 
 function showCombinedFinal() {
-    mainbox.classList.add('wide')
+    mainbox.classList.add('wide', 'final')
     refitMaps = null
     prompt.textContent = 'Final results'
     setProgress('')
@@ -919,6 +919,8 @@ async function runfirst() {
         loadProgress()
         results = results.slice(0, items.length)
         mapResults = mapResults.slice(0, maps.length)
+        results.forEach((r, i) => { if (items[i]) r.row = items[i] })
+        mapResults.forEach((r, i) => { if (maps[i]) r.row = maps[i] })
         index = results.length
 
         if (index >= items.length) {
