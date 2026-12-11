@@ -11,12 +11,19 @@
 </head>
   <body style="background-color: #dadada;">
     <button id="archivebtn" class="archivebtn" title="Archive"></button>
-    <div class="mainbox">
+    <div class="mainbox prestart">
+      <div class="startbox">
+        <label id="startnum" class="infotext startnum"></label>
+        <img src="krunker.png" class="startlogo">
+        <label class="boldtext">Krunkle</label>
+        <label id="startdate" class="infotext startdate"></label>
+        <button class="playbutton" id="startbtn">PLAY</button>
+      </div>
+
       <div class="topcard">
         <img src="krunker.png" width="70px" style="margin: 2%; filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.4));">
         <label class="boldtext">Krunkle</label>
         <label id="progress" class="infotext progress"></label>
-        
       </div>
       <label id="prompt" class="infotext" style="margin-bottom: 30px;">What is the price of this item?</label>
       <div class="topfinal" style="display: none;">
@@ -34,7 +41,7 @@
       </div>
       <div class="midrow">
         <div class="midcard">
-          <label id="text" class="infotext" style="margin-bottom: -10px;">item</label>
+          <label id="text" class="infotext" style="margin-bottom: -20px;">item</label>
           <img id="gunimage" src="">
         </div>
 

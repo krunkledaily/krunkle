@@ -18,6 +18,9 @@ const avgtext = document.querySelector('#avgtext')
 const rows = document.querySelector('#rows')
 const mapsbtn = document.querySelector('#maps')
 const archivebtn = document.querySelector('#archivebtn')
+const startbtn = document.querySelector('#startbtn')
+const startnum = document.querySelector('#startnum')
+const startdate = document.querySelector('#startdate')
 
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQTfM-GqRPwQqhlc9bhvLeVUUdnh64hs8Hlmvbi29-Ccdjb7LiI5vNVKrCWVkCgZtGpNHQid1l6_AAt/pub?gid=0&single=true&output=csv'
 const STATS_URL = 'https://script.google.com/macros/s/AKfycbzKPrpYh6-rLzB0pFFmoU68GizY3mFjTNJ3xe_AjsjZ1O7LnYlan7ODtz8oKuw9rpGW/exec'
@@ -47,6 +50,7 @@ let mapResults = []
 let allRows = []
 let dayInfo = {}
 let refitMaps = null
+let openPopover = null
 
 const SAVE_KEY = `krunkle|${DATE}`
 
@@ -178,17 +182,9 @@ function formatAcc(acc) {
     return `${Math.round(acc)}%`
 }
 
-function shortDate(date) {
-    const [y, m, d] = date.split('-').map(Number)
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
-function setProgress(text) {
-    if (!IS_ARCHIVE) {
-        progress.textContent = text
-        return
-    }
-    progress.textContent = text ? `${shortDate(DATE)} · ${text}` : shortDate(DATE)
+function setProgress() {
+    const n = Object.keys(dayInfo).sort().indexOf(DATE) + 1
+    progress.textContent = n > 0 ? `No. ${n}` : ''
 }
 
 function dayStatus(date) {
@@ -211,104 +207,116 @@ function goToDate(date) {
     location.href = date === TODAY ? location.pathname : `${location.pathname}?d=${date}`
 }
 
-function closeArchive(overlay) {
-    overlay.classList.remove('open')
-    document.removeEventListener('keydown', overlay.onKey)
-    setTimeout(() => overlay.remove(), 260)
+function closePopover(instant) {
+    if (!openPopover) return
+    const p = openPopover
+    openPopover = null
+    p.catcher.remove()
+    document.removeEventListener('keydown', p.onKey)
+    window.removeEventListener('resize', p.onResize)
+    if (instant === true) {
+        p.panel.remove()
+        return
+    }
+    p.panel.classList.remove('open')
+    setTimeout(() => p.panel.remove(), 160)
 }
 
-function openArchive() {
-    if (document.querySelector('.archiveoverlay')) return
+function togglePopover(btn, build, width) {
+    if (openPopover && openPopover.btn === btn) {
+        closePopover()
+        return
+    }
+    closePopover(true)
+
+    const catcher = document.createElement('div')
+    catcher.className = 'popcatcher'
+    const panel = document.createElement('div')
+    panel.className = 'popover'
+    const body = document.createElement('div')
+    body.className = 'popbody'
+    build(body)
+    panel.appendChild(body)
+    document.body.append(catcher, panel)
+
+    const vw = document.documentElement.clientWidth
+    const vh = window.innerHeight
+    const r = btn.getBoundingClientRect()
+    const w = Math.min(width, vw - 16)
+    panel.style.width = `${w}px`
+
+    const top = Math.max(8, r.bottom + 8)
+    panel.style.top = `${top}px`
+    panel.style.maxHeight = `${vh - top - 8}px`
+    panel.style.left = `${r.right + w <= vw - 8 ? r.right : Math.max(8, vw - 8 - w)}px`
+
+    const onKey = e => {
+        if (e.key === 'Escape') closePopover()
+    }
+    const onResize = () => closePopover(true)
+    catcher.addEventListener('click', () => closePopover())
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onResize)
+    openPopover = { btn, panel, catcher, onKey, onResize }
+
+    panel.scrollTop = panel.scrollHeight
+    requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('open')))
+}
+
+function makePopHead(svg, title) {
+    const head = document.createElement('div')
+    head.className = 'pophead'
+    const icon = document.createElement('span')
+    icon.className = 'popicon'
+    icon.innerHTML = svg
+    icon.addEventListener('click', () => closePopover())
+    head.append(icon, makeLabel('boldtext poptitle', title))
+    return head
+}
+
+function buildArchive(panel) {
+    panel.classList.add('archivepanel')
+    panel.appendChild(makePopHead(ARCHIVE_SVG, 'Archive'))
 
     const dates = Object.keys(dayInfo).sort()
-    const statuses = {}
-    dates.forEach(d => { statuses[d] = dayStatus(d) })
-    const doneCount = dates.filter(d => statuses[d] === 'done').length
-    const pct = dates.length ? Math.round(doneCount / dates.length * 100) : 0
+    if (!dates.length) {
+        panel.appendChild(makeLabel('infotext statsnote', 'no days yet'))
+        return
+    }
 
-    const overlay = document.createElement('div')
-    overlay.className = 'archiveoverlay'
-    const panel = document.createElement('div')
-    panel.className = 'archivepanel'
-
-    const head = document.createElement('div')
-    head.className = 'archivehead'
-    const icon = document.createElement('span')
-    icon.innerHTML = ARCHIVE_SVG
-    icon.style.display = 'flex'
-    const close = document.createElement('button')
-    close.className = 'archiveclose'
-    close.innerHTML = CLOSE_SVG
-    head.append(icon, makeLabel('boldtext archivetitle', 'Archive'), close)
-    panel.appendChild(head)
-
-    const stats = document.createElement('div')
-    stats.className = 'archivestats'
-    const countLabel = makeLabel('infotext', `${doneCount} of ${dates.length} played`)
-    countLabel.style.fontSize = '14px'
-    const bar = document.createElement('div')
-    bar.className = 'archivebar'
-    const fill = document.createElement('div')
-    fill.className = 'archivefill'
-    fill.style.width = `${pct}%`
-    bar.appendChild(fill)
-    stats.append(countLabel, bar, makeLabel('infotext', `${pct}%`))
-    panel.appendChild(stats)
-
-    if (!dates.length) panel.appendChild(makeLabel('infotext statsnote', 'no days yet'))
-
-    const months = []
+    const grid = document.createElement('div')
+    grid.className = 'archivegrid'
     dates.forEach(d => {
-        const key = d.slice(0, 7)
-        let group = months.find(m => m.key === key)
-        if (!group) {
-            group = { key, days: [] }
-            months.push(group)
-        }
-        group.days.push(d)
-    })
-    months.reverse()
-
-    months.forEach(group => {
-        const [y, m] = group.key.split('-').map(Number)
-        panel.appendChild(makeLabel('infotext archivemonth', new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })))
-        const grid = document.createElement('div')
-        grid.className = 'archivegrid'
-        group.days.forEach(d => {
-            const cell = document.createElement('button')
-            cell.className = `archiveday ${statuses[d]}${d === DATE ? ' current' : ''}`
-            cell.textContent = Number(d.slice(8))
-            cell.title = d
-            cell.addEventListener('click', () => {
-                if (d === DATE) closeArchive(overlay)
-                else goToDate(d)
-            })
-            grid.appendChild(cell)
+        const cell = document.createElement('button')
+        cell.className = `archiveday ${dayStatus(d)}${d === DATE ? ' current' : ''}`
+        cell.setAttribute('aria-label', d)
+        cell.addEventListener('click', () => {
+            if (d === DATE) closePopover()
+            else goToDate(d)
         })
-        panel.appendChild(grid)
+        grid.appendChild(cell)
     })
-
-    if (IS_ARCHIVE) {
-        const todayBtn = document.createElement('button')
-        todayBtn.className = 'archivetoday'
-        todayBtn.textContent = 'BACK TO TODAY'
-        todayBtn.addEventListener('click', () => goToDate(TODAY))
-        panel.appendChild(todayBtn)
+    const fill = (7 - dates.length % 7) % 7
+    for (let i = 0; i < fill; i++) {
+        const empty = document.createElement('div')
+        empty.className = 'archiveday empty'
+        grid.appendChild(empty)
     }
+    panel.appendChild(grid)
+}
 
-    overlay.appendChild(panel)
-    document.body.appendChild(overlay)
-
-    overlay.onKey = e => {
-        if (e.key === 'Escape') closeArchive(overlay)
-    }
-    document.addEventListener('keydown', overlay.onKey)
-    overlay.addEventListener('click', e => {
-        if (e.target === overlay) closeArchive(overlay)
+function addPeopleDots(wrap, points) {
+    points.forEach(p => {
+        const dot = document.createElement('div')
+        dot.className = 'dot'
+        dot.style.left = `${p[0] * 100}%`
+        dot.style.top = `${p[1] * 100}%`
+        wrap.appendChild(dot)
     })
-    close.addEventListener('click', () => closeArchive(overlay))
+}
 
-    requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('open')))
+function spotOnCount(points, afx, afy, nw, nh) {
+    return points.filter(p => judgeDistance(Math.hypot((p[0] - afx) * nw, (p[1] - afy) * nh)) === 'Spot on').length
 }
 
 function expandImage(thumb) {
@@ -386,43 +394,49 @@ function makeTag(text) {
 
 function renderPriceStats(panel, stats, r) {
     const buckets = stats.buckets
-    const max = Math.max(...buckets)
-    const mid = (buckets.length - 1) / 2
+    const max = Math.max(...buckets, 1)
+    const n = buckets.length
+    const mid = (n - 1) / 2
     const mine = priceBucket(r.logRatio)
+    const pos = i => `${(i + 0.5) / n * 100}%`
+
+    const wrap = document.createElement('div')
+    wrap.className = 'statschartwrap'
 
     const chart = document.createElement('div')
     chart.className = 'statschart'
-
     buckets.forEach((count, i) => {
-        const col = document.createElement('div')
-        col.className = i === mid ? 'statscol mid' : 'statscol'
-
-        if (i === mine) col.appendChild(makeTag('YOU'))
-        else if (i === mid) col.appendChild(makeTag('ANSWER'))
-
         const bar = document.createElement('div')
         bar.className = i === mine ? 'statsbar mine' : 'statsbar'
         bar.style.height = `${Math.max(3, count / max * 100)}%`
-        col.appendChild(bar)
-
-        chart.appendChild(col)
+        chart.appendChild(bar)
     })
-    panel.appendChild(chart)
+
+    const answerLine = document.createElement('div')
+    answerLine.className = 'statsline answerline'
+    answerLine.style.left = pos(mid)
+
+    const youLine = document.createElement('div')
+    youLine.className = 'statsline youline'
+    youLine.style.left = pos(mine)
+
+    const tag = makeTag('You')
+    tag.style.left = `clamp(22px, ${pos(mine)}, calc(100% - 22px))`
+
+    wrap.append(chart, answerLine, youLine, tag)
+    panel.appendChild(wrap)
 
     const axis = document.createElement('div')
     axis.className = 'statsaxis'
-    axis.append(
-        makeLabel('infotext', `${2 ** -PRICE_RANGE}x or less`),
-        makeLabel('infotext', 'answer'),
-        makeLabel('infotext', `${2 ** PRICE_RANGE}x or more`)
-    )
+    const low = makeLabel('infotext axisvalue', formatKr(Math.round(r.price * 2 ** -PRICE_RANGE)))
+    low.style.textAlign = 'left'
+    const center = document.createElement('div')
+    center.className = 'axiscenter'
+    center.append(makeLabel('infotext axisvalue', formatKr(r.price)), makeLabel('infotext axissub', 'answer'))
+    const high = makeLabel('infotext axisvalue', formatKr(Math.round(r.price * 2 ** PRICE_RANGE)))
+    high.style.textAlign = 'right'
+    axis.append(low, center, high)
     panel.appendChild(axis)
-
-    const low = buckets.slice(0, mid).reduce((sum, c) => sum + c, 0)
-    const high = buckets.slice(mid + 1).reduce((sum, c) => sum + c, 0)
-    const lowPct = Math.round(low / stats.total * 100)
-    const highPct = Math.round(high / stats.total * 100)
-    const exactPct = Math.max(0, 100 - lowPct - highPct)
 }
 
 function renderMapStats(panel, stats, r) {
@@ -433,21 +447,13 @@ function renderMapStats(panel, stats, r) {
     mini.src = r.row[2]
     wrap.appendChild(mini)
 
-    const dists = stats.points.map(p => Math.hypot((p[0] - r.afx) * r.nw, (p[1] - r.afy) * r.nh))
-
-    stats.points.forEach(p => {
-        const dot = document.createElement('div')
-        dot.className = 'dot'
-        dot.style.left = `${p[0] * 100}%`
-        dot.style.top = `${p[1] * 100}%`
-        wrap.appendChild(dot)
-    })
-
     const answerPin = document.createElement('div')
     answerPin.className = 'pin'
     answerPin.style.left = `${r.afx * 100}%`
     answerPin.style.top = `${r.afy * 100}%`
     wrap.appendChild(answerPin)
+
+    addPeopleDots(wrap, stats.points)
 
     const minePin = document.createElement('div')
     minePin.className = 'pin guesspin'
@@ -457,16 +463,18 @@ function renderMapStats(panel, stats, r) {
 
     panel.appendChild(wrap)
 
-    const avg = dists.reduce((sum, d) => sum + d, 0) / dists.length
-    const beat = Math.round(dists.filter(d => d > r.dist).length / dists.length * 100)
-
+    const spot = spotOnCount(stats.points, r.afx, r.afy, r.nw, r.nh)
+    const note = makeLabel('infotext statsnote', `${spot} of ${stats.points.length} got spot on`)
+    note.style.display = 'block'
+    note.style.textAlign = 'center'
+    panel.appendChild(note)
 }
 
 function renderStats(panel, stats, r) {
     panel.textContent = ''
-    panel.appendChild(makeLabel('infotext statstitle', 'how everyone did'))
-
     const isMap = r.kind === 'map'
+    panel.appendChild(makeLabel('infotext statstitle', isMap ? 'where everyone guessed' : 'how everyone guessed'))
+
     const hasData = stats && stats.total && (isMap ? stats.points && stats.points.length : stats.buckets)
 
     if (!hasData) {
@@ -554,7 +562,7 @@ function submitGuess() {
     anstext.textContent = formatKr(price)
     multtext.textContent = formatMult(verdict.mult)
     judgetext.textContent = verdict.label
-    continuebtn.textContent = index < items.length - 1 ? 'CONTINUE' : 'SEE RESULTS'
+    continuebtn.textContent = index < items.length - 1 || maps.length ? 'CONTINUE' : 'SEE RESULTS'
 
     topfinal.style.display = 'flex'
     aftercard.style.display = 'flex'
@@ -652,6 +660,8 @@ function startMaps() {
     midrow.style.display = 'none'
     topfinal.style.display = 'none'
     aftercard.style.display = 'none'
+    input.style.display = 'none'
+    play.style.display = 'none'
 
     mapIndex = mapResults.length
 
@@ -668,7 +678,9 @@ function showMapRound() {
     const ax = Number(mapRow[3])
     const ay = Number(mapRow[4])
 
-    prompt.textContent = `Where is this?${mapRow[5] ? ` (${mapRow[5]})` : ''}`
+    const baseTitle = `Where is this?${mapRow[5] ? ` (${mapRow[5]})` : ''}`
+    const round = mapIndex
+    prompt.textContent = `${baseTitle} Click the minimap to place your guess`
     prompt.style.marginBottom = '10px'
     setProgress(`${mapIndex + 1}/${maps.length}`)
     mapsview.textContent = ''
@@ -829,6 +841,13 @@ function showMapRound() {
         })
         saveProgress()
 
+        mapResults[mapResults.length - 1].stats.then(stats => {
+            if (round !== mapIndex || !stats || !stats.points || !stats.points.length) return
+            addPeopleDots(wrap, stats.points)
+            const spot = spotOnCount(stats.points, afx, afy, nw, nh)
+            prompt.textContent = `${baseTitle} · ${spot} of ${stats.points.length} got spot on`
+        })
+
         answerPin.style.left = `${afx * 100}%`
         answerPin.style.top = `${afy * 100}%`
         answerPin.style.display = 'block'
@@ -909,25 +928,38 @@ function next() {
         index += 1
         showItem()
     } else {
-        showFinal()
+        finishItems()
     }
 }
 
+function finishItems() {
+    if (maps.length) startMaps()
+    else showFinal()
+}
+
 archivebtn.innerHTML = ARCHIVE_SVG
-archivebtn.addEventListener('click', openArchive)
+archivebtn.addEventListener('click', () => togglePopover(archivebtn, buildArchive, 320))
 window.addEventListener('resize', () => {
     if (refitMaps) refitMaps()
 })
 mainbox.addEventListener('transitionend', () => {
     if (refitMaps) refitMaps()
 })
-if (IS_ARCHIVE) setProgress('')
+startdate.textContent = new Date(`${DATE}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
+startbtn.addEventListener('click', () => {
+    mainbox.classList.remove('prestart')
+    if (refitMaps) refitMaps()
+    if (input.style.display !== 'none') input.focus()
+})
 async function runfirst() {
     try {
         const data = await getDailyData()
         items = data.items
         maps = data.maps
+        setProgress()
+        const dayNumber = Object.keys(dayInfo).sort().indexOf(DATE) + 1
+        startnum.textContent = dayNumber > 0 ? `No. ${dayNumber}` : ''
         if (!items.length) {
             texts.textContent = "error"
             return
@@ -946,10 +978,12 @@ async function runfirst() {
         results.forEach((r, i) => { if (items[i]) r.row = items[i] })
         mapResults.forEach((r, i) => { if (maps[i]) r.row = maps[i] })
         index = results.length
+        const finished = results.length >= items.length && mapResults.length >= maps.length
+        if (finished) startbtn.textContent = 'VIEW RESULTS'
+        else if (results.length || mapResults.length) startbtn.textContent = 'CONTINUE'
 
         if (index >= items.length) {
-            showFinal()
-            if (mapResults.length) startMaps()
+            finishItems()
         } else {
             showItem()
         }
