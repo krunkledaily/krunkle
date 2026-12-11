@@ -778,6 +778,8 @@ function showMapRound() {
 
     mapsview.appendChild(card)
     requestAnimationFrame(fitBoth)
+    setTimeout(fitBoth, 450)
+    if (document.fonts) document.fonts.ready.then(fitBoth)
 
     let guess = null
     let submitted = false
@@ -914,6 +916,9 @@ function next() {
 archivebtn.innerHTML = ARCHIVE_SVG
 archivebtn.addEventListener('click', openArchive)
 window.addEventListener('resize', () => {
+    if (refitMaps) refitMaps()
+})
+mainbox.addEventListener('transitionend', () => {
     if (refitMaps) refitMaps()
 })
 if (IS_ARCHIVE) setProgress('')
