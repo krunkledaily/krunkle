@@ -668,15 +668,13 @@ function showMapRound() {
     const ax = Number(mapRow[3])
     const ay = Number(mapRow[4])
 
-    prompt.textContent = 'Where is this?'
-    prompt.style.marginBottom = '20px'
+    prompt.textContent = `Where is this?${mapRow[5] ? ` (${mapRow[5]})` : ''} Click the minimap to place your guess`
+    prompt.style.marginBottom = '10px'
     setProgress(`${mapIndex + 1}/${maps.length}`)
     mapsview.textContent = ''
 
     const card = document.createElement('div')
     card.className = 'mapcard'
-
-    card.appendChild(makeLabel('infotext', 'Click the minimap to place your guess'))
 
     const board = document.createElement('div')
     board.className = 'mapboard'
@@ -718,7 +716,7 @@ function showMapRound() {
     const fitBoth = () => {
         if (!mini.naturalWidth) return
         const maxW = Math.min(locCell.clientWidth, miniCell.clientWidth) - 8
-        const maxH = Math.max(160, window.innerHeight - 340)
+        const maxH = Math.max(160, window.innerHeight - 295)
         const scale = Math.min(maxW / mini.naturalWidth, maxH / mini.naturalHeight)
         const w = mini.naturalWidth * scale
         const h = mini.naturalHeight * scale
