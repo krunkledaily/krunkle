@@ -668,7 +668,7 @@ function showMapRound() {
     const ax = Number(mapRow[3])
     const ay = Number(mapRow[4])
 
-    prompt.textContent = `Where is this?${mapRow[5] ? ` (${mapRow[5]})` : ''} Click the minimap to place your guess`
+    prompt.textContent = `Where is this?${mapRow[5] ? ` (${mapRow[5]})` : ''}`
     prompt.style.marginBottom = '10px'
     setProgress(`${mapIndex + 1}/${maps.length}`)
     mapsview.textContent = ''
@@ -716,14 +716,35 @@ function showMapRound() {
     const fitBoth = () => {
         if (!mini.naturalWidth) return
         const maxW = Math.min(locCell.clientWidth, miniCell.clientWidth) - 8
-        const maxH = Math.max(160, window.innerHeight - 295)
-        const scale = Math.min(maxW / mini.naturalWidth, maxH / mini.naturalHeight)
-        const w = mini.naturalWidth * scale
-        const h = mini.naturalHeight * scale
-        mini.style.width = `${w}px`
-        mini.style.height = `${h}px`
-        loc.style.width = `${w + 8}px`
-        loc.style.height = `${h + 8}px`
+        const ratio = mini.naturalHeight / mini.naturalWidth
+        const apply = w => {
+            mini.style.width = `${w}px`
+            mini.style.height = `${w * ratio}px`
+            loc.style.width = `${w + 8}px`
+            loc.style.height = `${w * ratio + 8}px`
+        }
+        const root = document.documentElement
+        const fits = () => root.scrollHeight <= root.clientHeight
+        const prevSubmit = submitBtn.style.display
+        const prevResult = resultBox.style.display
+        submitBtn.style.display = 'none'
+        resultBox.style.display = 'flex'
+
+        let lo = 80
+        let hi = Math.max(lo, maxW)
+        apply(hi)
+        if (!fits()) {
+            for (let n = 0; n < 12; n++) {
+                const mid = (lo + hi) / 2
+                apply(mid)
+                if (fits()) lo = mid
+                else hi = mid
+            }
+            apply(lo)
+        }
+
+        submitBtn.style.display = prevSubmit
+        resultBox.style.display = prevResult
     }
     refitMaps = fitBoth
     loc.addEventListener('load', fitBoth)
