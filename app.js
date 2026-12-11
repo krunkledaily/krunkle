@@ -17,6 +17,7 @@ const continuebtn = document.querySelector('#continue')
 const avgtext = document.querySelector('#avgtext')
 const rows = document.querySelector('#rows')
 const mapsbtn = document.querySelector('#maps')
+const archivebtn = document.querySelector('#archivebtn')
 
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQTfM-GqRPwQqhlc9bhvLeVUUdnh64hs8Hlmvbi29-Ccdjb7LiI5vNVKrCWVkCgZtGpNHQid1l6_AAt/pub?gid=0&single=true&output=csv'
 const STATS_URL = 'https://script.google.com/macros/s/AKfycbzKPrpYh6-rLzB0pFFmoU68GizY3mFjTNJ3xe_AjsjZ1O7LnYlan7ODtz8oKuw9rpGW/exec'
@@ -28,6 +29,12 @@ const PRICE_BUCKETS = 21
 const PRICE_RANGE = 2
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const requestedDate = new URLSearchParams(location.search).get('d')
+const DATE = requestedDate && ISO_DATE.test(requestedDate) && requestedDate <= TODAY ? requestedDate : TODAY
+const IS_ARCHIVE = DATE !== TODAY
+const ARCHIVE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>'
+const CLOSE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 const EYE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
 
 let items = []
@@ -37,9 +44,11 @@ let results = []
 let mapsview = null
 let mapIndex = 0
 let mapResults = []
+let allRows = []
+let dayInfo = {}
+let refitMaps = null
 
-
-const SAVE_KEY = `krunkle|${TODAY}`
+const SAVE_KEY = `krunkle|${DATE}`
 
 function saveProgress() {
     const strip = ({ stats, ...rest }) => rest
@@ -73,15 +82,31 @@ function toIsoDate(value) {
 async function getDailyData() {
     const res = await fetch(SHEET_URL)
     const csv = await res.text()
-    const todayRows = csv
+    allRows = csv
         .trim()
         .split(/\r?\n/)
         .map(line => line.split(',').map(cell => cell.replace(/^"|"$/g, '').trim()))
-        .filter(r => toIsoDate(r[0]) === TODAY)
+        .map(r => {
+            r[0] = toIsoDate(r[0])
+            return r
+        })
+
+    dayInfo = {}
+    allRows.forEach(r => {
+        if (!ISO_DATE.test(r[0]) || r[0] > TODAY) return
+        const isItem = r[1] && Number(r[2]) > 0
+        const isMap = /^https?:\/\//.test(r[2] || '')
+        if (!isItem && !isMap) return
+        if (!dayInfo[r[0]]) dayInfo[r[0]] = { items: 0, maps: 0 }
+        if (isItem) dayInfo[r[0]].items = Math.min(ITEMS_PER_DAY, dayInfo[r[0]].items + 1)
+        else dayInfo[r[0]].maps = Math.min(ITEMS_PER_DAY, dayInfo[r[0]].maps + 1)
+    })
+
+    const dayRows = allRows.filter(r => r[0] === DATE)
 
     return {
-        items: todayRows.filter(r => r[1] && Number(r[2]) > 0).slice(0, ITEMS_PER_DAY),
-        maps: todayRows.filter(r => /^https?:\/\//.test(r[2] || '')).slice(0, ITEMS_PER_DAY)
+        items: dayRows.filter(r => r[1] && Number(r[2]) > 0).slice(0, ITEMS_PER_DAY),
+        maps: dayRows.filter(r => /^https?:\/\//.test(r[2] || '')).slice(0, ITEMS_PER_DAY)
     }
 }
 function getPlayerId() {
@@ -97,7 +122,7 @@ function getPlayerId() {
     }
 }
 async function sendResult(key, params) {
-    const query = new URLSearchParams({ key: `${TODAY}|${key}`, pid: getPlayerId(), ...params })
+    const query = new URLSearchParams({ key: `${DATE}|${key}`, pid: getPlayerId(), ...params })
     const url = `${STATS_URL}?${query}`
     try {
         const res = await fetch(url)
@@ -151,6 +176,193 @@ function mapAccuracy(dist) {
 
 function formatAcc(acc) {
     return `${Math.round(acc)}%`
+}
+
+function shortDate(date) {
+    const [y, m, d] = date.split('-').map(Number)
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+function setProgress(text) {
+    if (!IS_ARCHIVE) {
+        progress.textContent = text
+        return
+    }
+    progress.textContent = text ? `${shortDate(DATE)} · ${text}` : shortDate(DATE)
+}
+
+function dayStatus(date) {
+    const info = dayInfo[date]
+    if (!info) return 'none'
+    try {
+        const saved = JSON.parse(localStorage.getItem(`krunkle|${date}`))
+        if (!saved) return 'none'
+        const doneItems = (saved.results || []).length
+        const doneMaps = (saved.mapResults || []).length
+        if (doneItems >= info.items && doneMaps >= info.maps) return 'done'
+        if (doneItems + doneMaps > 0) return 'part'
+    } catch (err) {
+        console.error(err)
+    }
+    return 'none'
+}
+
+function goToDate(date) {
+    location.href = date === TODAY ? location.pathname : `${location.pathname}?d=${date}`
+}
+
+function closeArchive(overlay) {
+    overlay.classList.remove('open')
+    document.removeEventListener('keydown', overlay.onKey)
+    setTimeout(() => overlay.remove(), 260)
+}
+
+function openArchive() {
+    if (document.querySelector('.archiveoverlay')) return
+
+    const dates = Object.keys(dayInfo).sort()
+    const statuses = {}
+    dates.forEach(d => { statuses[d] = dayStatus(d) })
+    const doneCount = dates.filter(d => statuses[d] === 'done').length
+    const pct = dates.length ? Math.round(doneCount / dates.length * 100) : 0
+
+    const overlay = document.createElement('div')
+    overlay.className = 'archiveoverlay'
+    const panel = document.createElement('div')
+    panel.className = 'archivepanel'
+
+    const head = document.createElement('div')
+    head.className = 'archivehead'
+    const icon = document.createElement('span')
+    icon.innerHTML = ARCHIVE_SVG
+    icon.style.display = 'flex'
+    const close = document.createElement('button')
+    close.className = 'archiveclose'
+    close.innerHTML = CLOSE_SVG
+    head.append(icon, makeLabel('boldtext archivetitle', 'Archive'), close)
+    panel.appendChild(head)
+
+    const stats = document.createElement('div')
+    stats.className = 'archivestats'
+    const countLabel = makeLabel('infotext', `${doneCount} of ${dates.length} played`)
+    countLabel.style.fontSize = '14px'
+    const bar = document.createElement('div')
+    bar.className = 'archivebar'
+    const fill = document.createElement('div')
+    fill.className = 'archivefill'
+    fill.style.width = `${pct}%`
+    bar.appendChild(fill)
+    stats.append(countLabel, bar, makeLabel('infotext', `${pct}%`))
+    panel.appendChild(stats)
+
+    if (!dates.length) panel.appendChild(makeLabel('infotext statsnote', 'no days yet'))
+
+    const months = []
+    dates.forEach(d => {
+        const key = d.slice(0, 7)
+        let group = months.find(m => m.key === key)
+        if (!group) {
+            group = { key, days: [] }
+            months.push(group)
+        }
+        group.days.push(d)
+    })
+    months.reverse()
+
+    months.forEach(group => {
+        const [y, m] = group.key.split('-').map(Number)
+        panel.appendChild(makeLabel('infotext archivemonth', new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })))
+        const grid = document.createElement('div')
+        grid.className = 'archivegrid'
+        group.days.forEach(d => {
+            const cell = document.createElement('button')
+            cell.className = `archiveday ${statuses[d]}${d === DATE ? ' current' : ''}`
+            cell.textContent = Number(d.slice(8))
+            cell.title = d
+            cell.addEventListener('click', () => {
+                if (d === DATE) closeArchive(overlay)
+                else goToDate(d)
+            })
+            grid.appendChild(cell)
+        })
+        panel.appendChild(grid)
+    })
+
+    if (IS_ARCHIVE) {
+        const todayBtn = document.createElement('button')
+        todayBtn.className = 'archivetoday'
+        todayBtn.textContent = 'BACK TO TODAY'
+        todayBtn.addEventListener('click', () => goToDate(TODAY))
+        panel.appendChild(todayBtn)
+    }
+
+    overlay.appendChild(panel)
+    document.body.appendChild(overlay)
+
+    overlay.onKey = e => {
+        if (e.key === 'Escape') closeArchive(overlay)
+    }
+    document.addEventListener('keydown', overlay.onKey)
+    overlay.addEventListener('click', e => {
+        if (e.target === overlay) closeArchive(overlay)
+    })
+    close.addEventListener('click', () => closeArchive(overlay))
+
+    requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('open')))
+}
+
+function expandImage(thumb) {
+    if (!thumb.naturalWidth) return
+    const nw = thumb.naturalWidth
+    const nh = thumb.naturalHeight
+    const rect = thumb.getBoundingClientRect()
+
+    const overlay = document.createElement('div')
+    overlay.className = 'lightbox'
+    const big = document.createElement('img')
+    big.className = 'lightimg'
+    big.src = thumb.src
+
+    const place = r => {
+        big.style.left = `${r.left}px`
+        big.style.top = `${r.top}px`
+        big.style.width = `${r.width}px`
+        big.style.height = `${r.height}px`
+    }
+
+    place(rect)
+    overlay.appendChild(big)
+    document.body.appendChild(overlay)
+    thumb.style.visibility = 'hidden'
+
+    const scale = Math.min((window.innerWidth * 0.92 - 8) / nw, (window.innerHeight * 0.92 - 8) / nh)
+    const w = nw * scale + 8
+    const h = nh * scale + 8
+    const target = { left: (window.innerWidth - w) / 2, top: (window.innerHeight - h) / 2, width: w, height: h }
+
+    let closing = false
+    const onKey = e => {
+        if (e.key === 'Escape') close()
+    }
+    const close = () => {
+        if (closing) return
+        closing = true
+        overlay.classList.remove('open')
+        place(thumb.getBoundingClientRect())
+        setTimeout(() => {
+            overlay.remove()
+            thumb.style.visibility = ''
+            document.removeEventListener('keydown', onKey)
+        }, 420)
+    }
+
+    overlay.addEventListener('click', close)
+    document.addEventListener('keydown', onKey)
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        overlay.classList.add('open')
+        place(target)
+    }))
 }
 
 function makeLabel(className, text) {
@@ -301,7 +513,7 @@ function showItem() {
     texts.style.color = krcolor
     gunimage.src = row[1]
     gunimage.style.border = `7px solid ${krcolor}`
-    progress.textContent = `${index + 1}/${items.length}`
+    setProgress(`${index + 1}/${items.length}`)
 
     midrow.classList.remove('answered')
     topfinal.style.display = 'none'
@@ -388,7 +600,9 @@ function buildMapRow(r, i) {
     row.className = 'resultrow'
 
     const img = document.createElement('img')
+    img.className = 'locthumb'
     img.src = r.row[1] || ''
+    img.addEventListener('click', () => expandImage(img))
 
     const text = document.createElement('div')
     text.className = 'resulttext'
@@ -414,7 +628,7 @@ function buildMapRow(r, i) {
 function showFinal() {
     prompt.textContent = "Item results"
     prompt.style.marginBottom = '20px'
-    progress.textContent = ''
+    setProgress('')
     topfinal.style.display = 'none'
     midrow.style.display = 'none'
     input.style.display = 'none'
@@ -432,6 +646,7 @@ function showFinal() {
 function startMaps() {
     if (!maps.length) return
     if (mapsview) mapsview.remove()
+    mainbox.classList.add('wide')
 
     finalbox.style.display = 'none'
     midrow.style.display = 'none'
@@ -455,24 +670,31 @@ function showMapRound() {
 
     prompt.textContent = 'Where is this?'
     prompt.style.marginBottom = '20px'
-    progress.textContent = `${mapIndex + 1}/${maps.length}`
+    setProgress(`${mapIndex + 1}/${maps.length}`)
     mapsview.textContent = ''
 
     const card = document.createElement('div')
     card.className = 'mapcard'
 
+    card.appendChild(makeLabel('infotext', 'Click the minimap to place your guess'))
+
+    const board = document.createElement('div')
+    board.className = 'mapboard'
+    const locCell = document.createElement('div')
+    locCell.className = 'mapcell'
+    const miniCell = document.createElement('div')
+    miniCell.className = 'mapcell'
+    board.append(locCell, miniCell)
+    card.appendChild(board)
+
     const loc = document.createElement('img')
     loc.className = 'locimg'
-    loc.src = mapRow[1] || ''
-    card.appendChild(loc)
-
-    card.appendChild(makeLabel('infotext', 'Click the minimap to place your guess'))
+    locCell.appendChild(loc)
 
     const wrap = document.createElement('div')
     wrap.className = 'minimap'
 
     const mini = document.createElement('img')
-    mini.src = mapRow[2]
 
     const line = document.createElementNS(SVG_NS, 'svg')
     line.setAttribute('class', 'mapline')
@@ -491,7 +713,25 @@ function showMapRound() {
     answerPin.style.display = 'none'
 
     wrap.append(mini, line, guessPin, answerPin)
-    card.appendChild(wrap)
+    miniCell.appendChild(wrap)
+
+    const fitBoth = () => {
+        if (!mini.naturalWidth) return
+        const maxW = Math.min(locCell.clientWidth, miniCell.clientWidth) - 8
+        const maxH = Math.max(160, window.innerHeight - 340)
+        const scale = Math.min(maxW / mini.naturalWidth, maxH / mini.naturalHeight)
+        const w = mini.naturalWidth * scale
+        const h = mini.naturalHeight * scale
+        mini.style.width = `${w}px`
+        mini.style.height = `${h}px`
+        loc.style.width = `${w + 8}px`
+        loc.style.height = `${h + 8}px`
+    }
+    refitMaps = fitBoth
+    loc.addEventListener('load', fitBoth)
+    mini.addEventListener('load', fitBoth)
+    loc.src = mapRow[1] || ''
+    mini.src = mapRow[2]
 
     const submitBtn = document.createElement('button')
     submitBtn.className = 'playbutton'
@@ -508,13 +748,17 @@ function showMapRound() {
     smallLabel.style.color = 'rgba(255, 255, 255, 0.575)'
     const distLabel = makeLabel('multtext', '')
     const judgeLabel = makeLabel('infotext judgetext', '')
+    const info = document.createElement('div')
+    info.className = 'mapinfo'
+    info.append(smallLabel, distLabel, judgeLabel)
     const nextBtn = document.createElement('button')
     nextBtn.className = 'playbutton continuebutton'
     nextBtn.textContent = mapIndex < maps.length - 1 ? 'CONTINUE' : 'SEE RESULTS'
-    resultBox.append(smallLabel, distLabel, judgeLabel, nextBtn)
+    resultBox.append(info, nextBtn)
     card.appendChild(resultBox)
 
     mapsview.appendChild(card)
+    requestAnimationFrame(fitBoth)
 
     let guess = null
     let submitted = false
@@ -598,37 +842,43 @@ function makeSectionTitle(text) {
 }
 
 function showCombinedFinal() {
+    mainbox.classList.add('wide')
+    refitMaps = null
     prompt.textContent = 'Final results'
-    progress.textContent = ''
+    setProgress('')
     mapsview.textContent = ''
 
-    mapsview.appendChild(makeSectionTitle('Item results'))
+    const grid = document.createElement('div')
+    grid.className = 'finalgrid'
+
+    const itemCol = document.createElement('div')
+    itemCol.className = 'finalcol'
+    itemCol.appendChild(makeSectionTitle('Item results'))
     const itemList = document.createElement('div')
     itemList.className = 'rows'
     results.forEach(r => itemList.appendChild(buildItemRow(r)))
-    mapsview.appendChild(itemList)
+    itemCol.appendChild(itemList)
 
-    const divider = document.createElement('div')
-    divider.className = 'divider'
-    mapsview.appendChild(divider)
-
-    mapsview.appendChild(makeSectionTitle('Map results'))
+    const mapCol = document.createElement('div')
+    mapCol.className = 'finalcol'
+    mapCol.appendChild(makeSectionTitle('Map results'))
     const mapList = document.createElement('div')
     mapList.className = 'rows'
     mapResults.forEach((r, i) => mapList.appendChild(buildMapRow(r, i)))
-    mapsview.appendChild(mapList)
+    mapCol.appendChild(mapList)
+
+    grid.append(itemCol, mapCol)
+    mapsview.appendChild(grid)
 
     const accs = results.map(r => r.acc).concat(mapResults.map(r => r.acc))
     const totalAcc = accs.reduce((sum, a) => sum + a, 0) / accs.length
 
     const totalCard = document.createElement('div')
-    totalCard.className = 'avgcard'
+    totalCard.className = 'avgcard totalcard'
     const totalSmall = makeLabel('infotext', 'total accuracy')
-    totalSmall.style.fontSize = '10px'
-    totalSmall.style.textAlign = 'left'
+    totalSmall.style.fontSize = '12px'
     totalSmall.style.color = 'rgba(255, 255, 255, 0.575)'
     const totalBig = makeLabel('multtext', formatAcc(totalAcc))
-    totalBig.style.textAlign = 'left'
     totalCard.append(totalSmall, totalBig)
     mapsview.appendChild(totalCard)
 }
@@ -641,6 +891,13 @@ function next() {
         showFinal()
     }
 }
+
+archivebtn.innerHTML = ARCHIVE_SVG
+archivebtn.addEventListener('click', openArchive)
+window.addEventListener('resize', () => {
+    if (refitMaps) refitMaps()
+})
+if (IS_ARCHIVE) setProgress('')
 
 async function runfirst() {
     try {
