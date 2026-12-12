@@ -3,8 +3,27 @@
     src: url('font.ttf') format('truetype');
 }
 
+:root {
+  --mango: #fb9957;
+  --spruce: #2d373b;
+  --astra: #ffffff;
+  --bell: #ff8640;
+  --shade: rgba(53, 68, 74, 0.28);
+  --astra-dim: rgba(255, 232, 205, 0.65);
+}
+
 body {
   margin: 0;
+  background-color: var(--astra) !important;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
 }
 
 .mainbox {
@@ -14,17 +33,21 @@ body {
   box-sizing: border-box;
   transition: max-width 0.35s ease, width 0.35s ease;
 
-  background-color: #ff8147;
+  background-color: var(--bell);
   margin: 16px auto;
   border-radius: 40px;
   corner-shape: squircle;
-  filter: drop-shadow(0px 30px 40px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0px 30px 40px rgba(53, 68, 74, 0.35));
 
   display: flex;
   flex-direction: column;
   align-items: center;
+  animation: popin 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
-
+@keyframes popin {
+  from { opacity: 0; transform: translateY(24px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
 .topcard {
   display: flex;
   align-items: center;
@@ -51,8 +74,8 @@ body {
 .archivebtn {
   appearance: none;
   border: none;
-  background-color: #ffffff;
-  color: #fd9947;
+  background-color: var(--spruce);
+  color: var(--astra);
   width: 40px;
   height: 40px;
   flex-shrink: 0;
@@ -62,7 +85,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  filter: drop-shadow(0px 6px 12px rgba(0, 0, 0, 0.25));
+  filter: drop-shadow(0px 6px 12px rgba(53, 68, 74, 0.35));
   transition: transform 0.1s ease;
 }
 
@@ -88,7 +111,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background-color: #00000017;
+  background-color: rgba(0, 0, 0, 0.24);
   margin: 20px;
   margin-top: -10px;
   border-radius: 40px;
@@ -121,9 +144,9 @@ body {
 
 .multtext {
   font-family: 'FFF Forward', sans-serif;
-  color: white;
+  color: var(--astra);
   font-size: 50px;
-  filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0px 0px 10px rgba(53, 68, 74, 0.35));
 }
 
 .judgetext {
@@ -140,7 +163,7 @@ body {
 .answercard {
   display: flex;
   flex-direction: column;
-  background-color: #ffffff;
+  background-color: var(--astra);
   border-radius: 20px;
   corner-shape: squircle;
   padding: 15px;
@@ -149,13 +172,17 @@ body {
   margin-left: 10px;
   margin-top: -20px;
   margin-bottom: 10px;
-  filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0px 0px 10px rgba(53, 68, 74, 0.35));
+}
+
+.answercard .infotext {
+  color: var(--spruce) !important;
 }
 
 .guesscard {
   display: flex;
   flex-direction: column;
-  background-color: #00000017;
+  background-color: var(--shade);
   border-radius: 20px;
   corner-shape: squircle;
   padding: 15px;
@@ -163,21 +190,13 @@ body {
   align-self: flex-start;
   margin-left: 10px;
   margin-top: -20px;
-  margin-bottom: 10px;
-}
-
-.finalbox {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
   margin-bottom: 10px;
 }
 
 .avgcard {
   display: flex;
   flex-direction: column;
-  background-color: #00000017;
-  border-radius: 20px;
+background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius: 20px;
   corner-shape: squircle;
   padding: 15px;
   margin: 10px;
@@ -193,7 +212,7 @@ body {
   display: flex;
   align-items: center;
   gap: 15px;
-  background-color: #00000017;
+  background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  
   border-radius: 20px;
   corner-shape: squircle;
   padding: 15px;
@@ -207,7 +226,7 @@ body {
   flex-shrink: 0;
   box-sizing: border-box;
   object-fit: contain;
-  border: 4px solid #ffffff;
+  border: 4px solid var(--kr, var(--astra));
   border-radius: 10px;
 }
 
@@ -241,10 +260,9 @@ body {
 .boldtext {
   font: bold;
   font-family: 'FFF Forward', sans-serif;
-  color: white;
+  color: var(--astra);
   text-align: center;
   font-size: 50px;
-  filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.5));
 }
 
 .infotext {
@@ -260,8 +278,8 @@ body {
   margin-top: auto;
   appearance: none;
   border: none;
-  background-color: #ffffff;
-  color: #fd9947;
+  background-color: var(--astra);
+  color: var(--bell);
 
   padding: 12px 24px;
   font-family: 'FFF Forward', sans-serif;
@@ -272,37 +290,19 @@ body {
   border-radius: 50px;
   cursor: pointer;
   transition: background-color 0.2s ease, transform 0.1s ease;
-  filter: drop-shadow(0px 20px 40px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0px 0px 30px rgba(0, 0, 0, 0.2));
 }
 
 .playbutton:hover {
   transform: scale(1.06);
 }
 
-.mapsbutton {
-  border: none;
-  background-color: #ffffff;
-  color: #fd9947;
-
-  padding: 12px 24px;
-  font-family: 'FFF Forward', sans-serif;
-  font-size: 16px;
-
-  width: auto;
-  margin-left: 10px;
-  margin-right: 10px;
-  border-radius: 50px;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-  filter: drop-shadow(0px 20px 40px rgba(0, 0, 0, 0.4));
-}
-
 #krtag {
   margin-top: auto;
   appearance: none;
   border: none;
-  background-color: #ffffff;
-  color: #fd9947;
+  background-color: var(--astra);
+  color: var(--spruce);
 
   padding: 12px 24px;
   font-family: 'FFF Forward', sans-serif;
@@ -313,7 +313,6 @@ body {
   border-radius: 50px;
   cursor: pointer;
   transition: background-color 0.2s ease, transform 0.1s ease;
-  filter: drop-shadow(0px 0px 40px rgba(0, 0, 0, 0.4));
 }
 
 #krtag:hover {
@@ -325,10 +324,9 @@ body {
   max-width: calc(100% - 40px);
   max-height: max(140px, calc(100vh - 430px));
   box-sizing: border-box;
-  border: 7px solid #ffffff;
+  border: 7px solid var(--kr, var(--astra));
   border-radius: 15px;
 }
-
 .mapsview {
   display: flex;
   flex-direction: column;
@@ -342,7 +340,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  background-color: #00000017;
+  background-color: var(--shade);
   border-radius: 20px;
   corner-shape: squircle;
   padding: 10px;
@@ -383,7 +381,7 @@ body {
   display: block;
   object-fit: cover;
   box-sizing: border-box;
-  border: 4px solid #ffffff;
+  border: 4px solid var(--astra);
   border-radius: 10px;
 }
 
@@ -392,7 +390,7 @@ body {
   display: inline-block;
   line-height: 0;
   max-width: 100%;
-  border: 4px solid #ffffff;
+  border: 4px solid var(--astra);
   border-radius: 10px;
   cursor: crosshair;
 }
@@ -415,7 +413,7 @@ body {
 }
 
 .mapline line {
-  stroke: #ffffff;
+  stroke: var(--astra);
   stroke-width: 3;
   stroke-dasharray: 6 4;
   vector-effect: non-scaling-stroke;
@@ -426,8 +424,8 @@ body {
   position: absolute;
   width: 16px;
   height: 16px;
-  background-color: #ff2d2d;
-  border: 3px solid #ffffff;
+  background-color: var(--spruce);
+  border: 3px solid var(--astra);
   border-radius: 50%;
   box-sizing: border-box;
   transform: translate(-50%, -50%);
@@ -437,7 +435,7 @@ body {
 
 .guesspin {
   z-index: 5;
-  background-color: #3b82f6;
+  background-color: var(--mango);
 }
 
 .maprresult {
@@ -490,7 +488,7 @@ body {
 }
 
 .finalcol + .finalcol {
-  border-left: 3px solid rgba(255, 255, 255, 0.5);
+  border-left: 3px solid rgba(251, 233, 196, 0.5);
 }
 
 .totalcard {
@@ -518,9 +516,10 @@ body {
 }
 
 .sectiontitle {
-  margin: 0px 10px 10px 20px;
+  margin: 10px 10px 20px 20px;
+  margin-top: -40px;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.575);
+  color: white;
 }
 
 .resultsub {
@@ -537,7 +536,7 @@ body {
   appearance: none;
   border: none;
   background: transparent;
-  color: #ffffff;
+  color: var(--astra);
   padding: 2px;
   cursor: pointer;
   opacity: 0.8;
@@ -552,7 +551,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background-color: #00000017;
+  background-color: var(--shade);
   border-radius: 20px;
   corner-shape: squircle;
   padding: 15px;
@@ -564,13 +563,13 @@ body {
   letter-spacing: 2px;
   text-transform: uppercase;
   text-align: left;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--astra-dim);
 }
 
 .statsnote {
   font-size: 12px;
   text-align: left;
-  color: rgba(255, 255, 255, 0.575);
+  color: var(--astra-dim);
 }
 
 .statschartwrap {
@@ -587,12 +586,12 @@ body {
 
 .statsbar {
   flex: 1;
-  background-color: rgba(255, 255, 255, 0.45);
+  background-color: rgba(251, 233, 196, 0.45);
   border-radius: 4px 4px 0 0;
 }
 
 .statsbar.mine {
-  background-color: #ffffff;
+  background-color: var(--mango);
 }
 
 .statsline {
@@ -604,13 +603,13 @@ body {
 
 .youline {
   top: -6px;
-  border-left: 2px solid #ffffff;
+  border-left: 2px solid var(--astra);
   transform: translateX(-50%);
 }
 
 .answerline {
   top: 0;
-  border-left: 2px dashed rgba(255, 255, 255, 0.8);
+  border-left: 2px dashed rgba(251, 233, 196, 0.85);
   transform: translateX(-50%);
 }
 
@@ -618,8 +617,8 @@ body {
   position: absolute;
   top: -32px;
   transform: translateX(-50%);
-  background-color: #000000;
-  color: #ffffff;
+  background-color: var(--spruce);
+  color: var(--astra);
   font-family: 'FFF Forward', sans-serif;
   font-size: 12px;
   padding: 4px 10px;
@@ -651,7 +650,7 @@ body {
   font-size: 10px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.575);
+  color: var(--astra-dim);
 }
 
 .statsmap {
@@ -667,35 +666,32 @@ body {
   z-index: 4;
   width: 10px;
   height: 10px;
-  background-color: rgba(255, 255, 255, 0.6);
-  border: 2px solid rgba(0, 0, 0, 0.7);
+  background-color: rgba(251, 233, 196, 0.7);
+  border: 2px solid rgba(53, 68, 74, 0.85);
   border-radius: 50%;
   box-sizing: border-box;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
-
-
-
 .lightbox {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background-color: rgba(0, 0, 0, 0);
+  background-color: rgba(53, 68, 74, 0);
   cursor: zoom-out;
   transition: background-color 0.4s ease;
 }
 
 .lightbox.open {
-  background-color: rgba(0, 0, 0, 0.78);
+  background-color: rgba(53, 68, 74, 0.85);
 }
 
 .lightimg {
   position: fixed;
   box-sizing: border-box;
   object-fit: cover;
-  border: 4px solid #ffffff;
+  border: 4px solid var(--astra);
   border-radius: 10px;
   filter: drop-shadow(0px 20px 40px rgba(0, 0, 0, 0.5));
   transition: left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -712,11 +708,11 @@ body {
   z-index: 901;
   box-sizing: border-box;
   overflow-y: auto;
-  background-color: #ff8147;
+  background-color: var(--bell);
   border-radius: 24px;
   corner-shape: squircle;
   padding: 16px;
-  box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.35);
+  box-shadow: 0px 20px 50px rgba(53, 68, 74, 0.45);
   opacity: 0;
   transition: opacity 0.15s ease;
 }
@@ -734,7 +730,7 @@ body {
 
 .popicon {
   display: flex;
-  color: #ffffff;
+  color: var(--astra);
   cursor: pointer;
 }
 
@@ -756,7 +752,7 @@ body {
   padding: 0;
   border-radius: 6px;
   cursor: pointer;
-  background-color: rgba(0, 0, 0, 0.14);
+  background-color: rgba(53, 68, 74, 0.3);
   transition: transform 0.1s ease;
 }
 
@@ -765,20 +761,20 @@ body {
 }
 
 .archiveday.part {
-  background-color: rgba(255, 255, 255, 0.5);
+  background-color: rgba(251, 233, 196, 0.5);
 }
 
 .archiveday.done {
-  background-color: #ffffff;
+  background-color: var(--astra);
 }
 
 .archiveday.current {
-  outline: 3px solid #1b1b1b;
+  outline: 3px solid var(--spruce);
   outline-offset: 1px;
 }
 
 .archiveday.empty {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: rgba(53, 68, 74, 0.1);
   cursor: default;
   pointer-events: none;
 }
@@ -808,12 +804,12 @@ body {
 .startlogo {
   width: 140px;
   margin: 20px 0px 10px 0px;
-  filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.2));
 }
 
 .startdate {
   margin: 8px 0px 24px 0px;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--astra-dim);
 }
 
 .startbox .playbutton {
@@ -825,3 +821,63 @@ body {
   width: 50% !important;
   max-width: 600px !important;
 }
+
+/* ---------- everything below was inline style / created in JS before ---------- */
+
+[hidden] { display: none !important; }
+
+body { background-color: #dadada; }
+
+.toplogo {
+  width: 70px;
+  margin: 2%;
+  filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.4));
+}
+
+#prompt { margin-bottom: 30px; }
+#text { margin-bottom: -20px; color: var(--kr, var(--astra)); }
+
+.smalltext {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.575);
+}
+.lefttext { text-align: left; }
+
+.sectiontitle { text-align: left; }
+.totalsmall {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.575);
+}
+
+/* result rows */
+.resultname {
+  text-align: left;
+  color: var(--kr, var(--astra));
+}
+.resultdetail {
+  text-align: left;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.575);
+}
+.resultjudge {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.575);
+}
+
+/* map round */
+#mapsubmit { opacity: 0.5; }
+#mapsubmit.ready { opacity: 1; }
+
+/* stats panel */
+.pricestats,
+.mapstats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.spotnote {
+  display: block;
+  text-align: center;
+}
+.axislow { text-align: left; }
+.axishigh { text-align: right; }

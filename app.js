@@ -5,7 +5,6 @@ const input = document.querySelector('#krtag')
 const topfinal = document.querySelector('.topfinal')
 const midrow = document.querySelector('.midrow')
 const aftercard = document.querySelector('.aftercard')
-const finalbox = document.querySelector('.finalbox')
 const mainbox = document.querySelector('.mainbox')
 const prompt = document.querySelector('#prompt')
 const progress = document.querySelector('#progress')
@@ -14,13 +13,40 @@ const anstext = document.querySelector('#answercardinput')
 const multtext = document.querySelector('#multtext')
 const judgetext = document.querySelector('#judgetext')
 const continuebtn = document.querySelector('#continue')
-const avgtext = document.querySelector('#avgtext')
-const rows = document.querySelector('#rows')
-const mapsbtn = document.querySelector('#maps')
 const archivebtn = document.querySelector('#archivebtn')
 const startbtn = document.querySelector('#startbtn')
 const startnum = document.querySelector('#startnum')
 const startdate = document.querySelector('#startdate')
+const midcard = document.querySelector('.midcard')
+const mapsview = document.querySelector('.mapsview')
+const mapcard = document.querySelector('.mapcard')
+const locimg = document.querySelector('#locimg')
+const locCell = locimg.parentElement
+const minimap = document.querySelector('#minimap')
+const miniCell = minimap.parentElement
+const miniimg = document.querySelector('#miniimg')
+const mapline = document.querySelector('#mapline')
+const maplineEl = document.querySelector('#maplineel')
+const guessPin = document.querySelector('#guesspin')
+const answerPin = document.querySelector('#answerpin')
+const mapSubmit = document.querySelector('#mapsubmit')
+const mapResultBox = document.querySelector('#mapresult')
+const mapDist = document.querySelector('#mapdist')
+const mapJudge = document.querySelector('#mapjudge')
+const mapNext = document.querySelector('#mapnext')
+const combined = document.querySelector('#combined')
+const finalItems = document.querySelector('#finalitems')
+const finalMaps = document.querySelector('#finalmaps')
+const totalcard = document.querySelector('#totalcard')
+const totalacc = document.querySelector('#totalacc')
+const popcatcher = document.querySelector('.popcatcher')
+const popover = document.querySelector('#archivepopover')
+const archiveGrid = document.querySelector('#archivegrid')
+const archiveEmpty = document.querySelector('.archiveempty')
+const lightbox = document.querySelector('.lightbox')
+const lightimg = document.querySelector('.lightimg')
+const dayTemplate = document.querySelector('#tpl-archiveday')
+const dotTemplate = document.querySelector('#tpl-dot')
 
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQTfM-GqRPwQqhlc9bhvLeVUUdnh64hs8Hlmvbi29-Ccdjb7LiI5vNVKrCWVkCgZtGpNHQid1l6_AAt/pub?gid=0&single=true&output=csv'
 const STATS_URL = 'https://script.google.com/macros/s/AKfycbzKPrpYh6-rLzB0pFFmoU68GizY3mFjTNJ3xe_AjsjZ1O7LnYlan7ODtz8oKuw9rpGW/exec'
@@ -30,21 +56,16 @@ const PRICE_MAX_MULT = 2
 const BUCKETS = 20
 const PRICE_BUCKETS = 21
 const PRICE_RANGE = 2
-const SVG_NS = 'http://www.w3.org/2000/svg'
 const TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const requestedDate = new URLSearchParams(location.search).get('d')
 const DATE = requestedDate && ISO_DATE.test(requestedDate) && requestedDate <= TODAY ? requestedDate : TODAY
 const IS_ARCHIVE = DATE !== TODAY
-const ARCHIVE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>'
-const CLOSE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
-const EYE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
 
 let items = []
 let maps = []
 let index = 0
 let results = []
-let mapsview = null
 let mapIndex = 0
 let mapResults = []
 let allRows = []
@@ -207,108 +228,86 @@ function goToDate(date) {
     location.href = date === TODAY ? location.pathname : `${location.pathname}?d=${date}`
 }
 
+let closeTimer = null
+let closeLight = null
+let mapState = {}
+
 function closePopover(instant) {
     if (!openPopover) return
     const p = openPopover
     openPopover = null
-    p.catcher.remove()
+    popcatcher.hidden = true
     document.removeEventListener('keydown', p.onKey)
     window.removeEventListener('resize', p.onResize)
-    if (instant === true) {
-        p.panel.remove()
-        return
-    }
-    p.panel.classList.remove('open')
-    setTimeout(() => p.panel.remove(), 160)
+    popover.classList.remove('open')
+    clearTimeout(closeTimer)
+    if (instant === true) popover.hidden = true
+    else closeTimer = setTimeout(() => { popover.hidden = true }, 160)
 }
 
-function togglePopover(btn, build, width) {
+function togglePopover(btn, width) {
     if (openPopover && openPopover.btn === btn) {
         closePopover()
         return
     }
     closePopover(true)
-
-    const catcher = document.createElement('div')
-    catcher.className = 'popcatcher'
-    const panel = document.createElement('div')
-    panel.className = 'popover'
-    const body = document.createElement('div')
-    body.className = 'popbody'
-    build(body)
-    panel.appendChild(body)
-    document.body.append(catcher, panel)
+    clearTimeout(closeTimer)
+    buildArchive()
+    popcatcher.hidden = false
+    popover.hidden = false
 
     const vw = document.documentElement.clientWidth
     const vh = window.innerHeight
     const r = btn.getBoundingClientRect()
     const w = Math.min(width, vw - 16)
-    panel.style.width = `${w}px`
+    popover.style.width = `${w}px`
 
     const top = Math.max(8, r.bottom + 8)
-    panel.style.top = `${top}px`
-    panel.style.maxHeight = `${vh - top - 8}px`
-    panel.style.left = `${r.right + w <= vw - 8 ? r.right : Math.max(8, vw - 8 - w)}px`
+    popover.style.top = `${top}px`
+    popover.style.maxHeight = `${vh - top - 8}px`
+    popover.style.left = `${r.right + w <= vw - 8 ? r.right : Math.max(8, vw - 8 - w)}px`
 
     const onKey = e => {
         if (e.key === 'Escape') closePopover()
     }
     const onResize = () => closePopover(true)
-    catcher.addEventListener('click', () => closePopover())
     document.addEventListener('keydown', onKey)
     window.addEventListener('resize', onResize)
-    openPopover = { btn, panel, catcher, onKey, onResize }
+    openPopover = { btn, onKey, onResize }
 
-    panel.scrollTop = panel.scrollHeight
-    requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('open')))
+    popover.scrollTop = popover.scrollHeight
+    requestAnimationFrame(() => requestAnimationFrame(() => popover.classList.add('open')))
 }
 
-function makePopHead(svg, title) {
-    const head = document.createElement('div')
-    head.className = 'pophead'
-    const icon = document.createElement('span')
-    icon.className = 'popicon'
-    icon.innerHTML = svg
-    icon.addEventListener('click', () => closePopover())
-    head.append(icon, makeLabel('boldtext poptitle', title))
-    return head
-}
-
-function buildArchive(panel) {
-    panel.classList.add('archivepanel')
-    panel.appendChild(makePopHead(ARCHIVE_SVG, 'Archive'))
-
+function buildArchive() {
+    archiveGrid.textContent = ''
     const dates = Object.keys(dayInfo).sort()
-    if (!dates.length) {
-        panel.appendChild(makeLabel('infotext statsnote', 'no days yet'))
-        return
-    }
+    archiveEmpty.hidden = dates.length > 0
+    archiveGrid.hidden = !dates.length
+    if (!dates.length) return
 
-    const grid = document.createElement('div')
-    grid.className = 'archivegrid'
+    const makeCell = () => dayTemplate.content.firstElementChild.cloneNode(true)
     dates.forEach(d => {
-        const cell = document.createElement('button')
+        const cell = makeCell()
         cell.className = `archiveday ${dayStatus(d)}${d === DATE ? ' current' : ''}`
         cell.setAttribute('aria-label', d)
         cell.addEventListener('click', () => {
             if (d === DATE) closePopover()
             else goToDate(d)
         })
-        grid.appendChild(cell)
+        archiveGrid.appendChild(cell)
     })
     const fill = (7 - dates.length % 7) % 7
     for (let i = 0; i < fill; i++) {
-        const empty = document.createElement('div')
+        const empty = makeCell()
         empty.className = 'archiveday empty'
-        grid.appendChild(empty)
+        archiveGrid.appendChild(empty)
     }
-    panel.appendChild(grid)
 }
 
 function addPeopleDots(wrap, points) {
     points.forEach(p => {
-        const dot = document.createElement('div')
-        dot.className = 'dot'
+        const dot = dotTemplate.content.firstElementChild.cloneNode(true)
         dot.style.left = `${p[0] * 100}%`
         dot.style.top = `${p[1] * 100}%`
         wrap.appendChild(dot)
@@ -323,24 +322,18 @@ function expandImage(thumb) {
     if (!thumb.naturalWidth) return
     const nw = thumb.naturalWidth
     const nh = thumb.naturalHeight
-    const rect = thumb.getBoundingClientRect()
-
-    const overlay = document.createElement('div')
-    overlay.className = 'lightbox'
-    const big = document.createElement('img')
-    big.className = 'lightimg'
-    big.src = thumb.src
 
     const place = r => {
-        big.style.left = `${r.left}px`
-        big.style.top = `${r.top}px`
-        big.style.width = `${r.width}px`
-        big.style.height = `${r.height}px`
+        lightimg.style.left = `${r.left}px`
+        lightimg.style.top = `${r.top}px`
+        lightimg.style.width = `${r.width}px`
+        lightimg.style.height = `${r.height}px`
     }
 
-    place(rect)
-    overlay.appendChild(big)
-    document.body.appendChild(overlay)
+    lightbox.classList.remove('open')
+    lightimg.src = thumb.src
+    place(thumb.getBoundingClientRect())
+    lightbox.hidden = false
     thumb.style.visibility = 'hidden'
 
     const scale = Math.min((window.innerWidth * 0.92 - 8) / nw, (window.innerHeight * 0.92 - 8) / nh)
@@ -355,29 +348,22 @@ function expandImage(thumb) {
     const close = () => {
         if (closing) return
         closing = true
-        overlay.classList.remove('open')
+        lightbox.classList.remove('open')
         place(thumb.getBoundingClientRect())
         setTimeout(() => {
-            overlay.remove()
+            lightbox.hidden = true
             thumb.style.visibility = ''
             document.removeEventListener('keydown', onKey)
+            if (closeLight === close) closeLight = null
         }, 420)
     }
-
-    overlay.addEventListener('click', close)
+    closeLight = close
     document.addEventListener('keydown', onKey)
 
     requestAnimationFrame(() => requestAnimationFrame(() => {
-        overlay.classList.add('open')
+        lightbox.classList.add('open')
         place(target)
     }))
-}
-
-function makeLabel(className, text) {
-    const label = document.createElement('label')
-    label.className = className
-    label.textContent = text
-    return label
 }
 
 function priceBucket(logRatio) {
@@ -385,14 +371,8 @@ function priceBucket(logRatio) {
     return Math.round((clamped + PRICE_RANGE) / (2 * PRICE_RANGE) * (PRICE_BUCKETS - 1))
 }
 
-function makeTag(text) {
-    const tag = document.createElement('div')
-    tag.className = 'youtag'
-    tag.textContent = text
-    return tag
-}
-
 function renderPriceStats(panel, stats, r) {
+    const section = panel.querySelector('.pricestats')
     const buckets = stats.buckets
     const max = Math.max(...buckets, 1)
     const n = buckets.length
@@ -400,117 +380,100 @@ function renderPriceStats(panel, stats, r) {
     const mine = priceBucket(r.logRatio)
     const pos = i => `${(i + 0.5) / n * 100}%`
 
-    const wrap = document.createElement('div')
-    wrap.className = 'statschartwrap'
-
-    const chart = document.createElement('div')
-    chart.className = 'statschart'
-    buckets.forEach((count, i) => {
-        const bar = document.createElement('div')
-        bar.className = i === mine ? 'statsbar mine' : 'statsbar'
+    section.hidden = false
+    section.querySelectorAll('.statsbar').forEach((bar, i) => {
+        const count = buckets[i] || 0
+        bar.classList.toggle('mine', i === mine)
         bar.style.height = `${Math.max(3, count / max * 100)}%`
-        chart.appendChild(bar)
     })
+    section.querySelector('.answerline').style.left = pos(mid)
+    section.querySelector('.youline').style.left = pos(mine)
+    section.querySelector('.youtag').style.left = `clamp(22px, ${pos(mine)}, calc(100% - 22px))`
 
-    const answerLine = document.createElement('div')
-    answerLine.className = 'statsline answerline'
-    answerLine.style.left = pos(mid)
-
-    const youLine = document.createElement('div')
-    youLine.className = 'statsline youline'
-    youLine.style.left = pos(mine)
-
-    const tag = makeTag('You')
-    tag.style.left = `clamp(22px, ${pos(mine)}, calc(100% - 22px))`
-
-    wrap.append(chart, answerLine, youLine, tag)
-    panel.appendChild(wrap)
-
-    const axis = document.createElement('div')
-    axis.className = 'statsaxis'
-    const low = makeLabel('infotext axisvalue', formatKr(Math.round(r.price * 2 ** -PRICE_RANGE)))
-    low.style.textAlign = 'left'
-    const center = document.createElement('div')
-    center.className = 'axiscenter'
-    center.append(makeLabel('infotext axisvalue', formatKr(r.price)), makeLabel('infotext axissub', 'answer'))
-    const high = makeLabel('infotext axisvalue', formatKr(Math.round(r.price * 2 ** PRICE_RANGE)))
-    high.style.textAlign = 'right'
-    axis.append(low, center, high)
-    panel.appendChild(axis)
+    section.querySelector('.axislow').textContent = formatKr(Math.round(r.price * 2 ** -PRICE_RANGE))
+    section.querySelector('.axisanswer').textContent = formatKr(r.price)
+    section.querySelector('.axishigh').textContent = formatKr(Math.round(r.price * 2 ** PRICE_RANGE))
 }
 
 function renderMapStats(panel, stats, r) {
-    const wrap = document.createElement('div')
-    wrap.className = 'minimap statsmap'
+    const section = panel.querySelector('.mapstats')
+    const wrap = section.querySelector('.statsmap')
+    section.hidden = false
 
-    const mini = document.createElement('img')
-    mini.src = r.row[2]
-    wrap.appendChild(mini)
+    wrap.querySelector('.statsimg').src = r.row[2]
+    const answer = wrap.querySelector('.answerpin')
+    answer.style.left = `${r.afx * 100}%`
+    answer.style.top = `${r.afy * 100}%`
+    const mine = wrap.querySelector('.minepin')
+    mine.style.left = `${r.fx * 100}%`
+    mine.style.top = `${r.fy * 100}%`
 
-    const answerPin = document.createElement('div')
-    answerPin.className = 'pin'
-    answerPin.style.left = `${r.afx * 100}%`
-    answerPin.style.top = `${r.afy * 100}%`
-    wrap.appendChild(answerPin)
-
+    wrap.querySelectorAll('.dot').forEach(d => d.remove())
     addPeopleDots(wrap, stats.points)
 
-    const minePin = document.createElement('div')
-    minePin.className = 'pin guesspin'
-    minePin.style.left = `${r.fx * 100}%`
-    minePin.style.top = `${r.fy * 100}%`
-    wrap.appendChild(minePin)
-
-    panel.appendChild(wrap)
-
     const spot = spotOnCount(stats.points, r.afx, r.afy, r.nw, r.nh)
-    const note = makeLabel('infotext statsnote', `${spot} of ${stats.points.length} got spot on`)
-    note.style.display = 'block'
-    note.style.textAlign = 'center'
-    panel.appendChild(note)
+    section.querySelector('.spotnote').textContent = ``
+}
+
+function resetStats(slot, r) {
+    slot.result = r
+    const panel = slot.querySelector('.statspanel')
+    panel.hidden = true
+    panel.querySelector('.statstitle').hidden = true
+    panel.querySelector('.statsstatus').hidden = true
+    panel.querySelector('.pricestats')?.setAttribute('hidden', '')
+    panel.querySelector('.mapstats')?.setAttribute('hidden', '')
+}
+
+function showStatsStatus(panel, text) {
+    panel.querySelector('.statstitle').hidden = true
+    panel.querySelector('.pricestats')?.setAttribute('hidden', '')
+    panel.querySelector('.mapstats')?.setAttribute('hidden', '')
+    const status = panel.querySelector('.statsstatus')
+    status.textContent = text
+    status.hidden = false
 }
 
 function renderStats(panel, stats, r) {
-    panel.textContent = ''
     const isMap = r.kind === 'map'
-    panel.appendChild(makeLabel('infotext statstitle', isMap ? 'where everyone guessed' : 'how everyone guessed'))
+    const title = panel.querySelector('.statstitle')
+    title.textContent = isMap ? 'where everyone guessed' : 'how everyone guessed'
+    title.hidden = false
 
     const hasData = stats && stats.total && (isMap ? stats.points && stats.points.length : stats.buckets)
-
     if (!hasData) {
-        panel.appendChild(makeLabel('infotext statsnote', 'no data yet'))
+        showStatsStatus(panel, 'no data yet')
+        title.hidden = false
         return
     }
 
+    panel.querySelector('.statsstatus').hidden = true
     if (isMap) renderMapStats(panel, stats, r)
     else renderPriceStats(panel, stats, r)
 }
 
-function withStats(row, slot, r) {
-    const wrap = document.createElement('div')
-
-    const panel = document.createElement('div')
-    panel.className = 'statspanel'
-    panel.style.display = 'none'
-
-    const eye = document.createElement('button')
-    eye.className = 'eyebtn'
-    eye.innerHTML = EYE_SVG
-    eye.addEventListener('click', async () => {
-        if (panel.style.display !== 'none') {
-            panel.style.display = 'none'
+function wireStats(slot) {
+    const panel = slot.querySelector('.statspanel')
+    slot.querySelector('.eyebtn').addEventListener('click', async () => {
+        const r = slot.result
+        if (!r) return
+        if (!panel.hidden) {
+            panel.hidden = true
             return
         }
-        panel.style.display = 'block'
-        panel.textContent = ''
-        panel.appendChild(makeLabel('infotext statsnote', 'loading...'))
+        panel.hidden = false
+        showStatsStatus(panel, 'loading...')
         const stats = await r.stats
+        if (slot.result !== r || panel.hidden) return
         renderStats(panel, stats, r)
     })
+}
 
-    slot.appendChild(eye)
-    wrap.append(row, panel)
-    return wrap
+function fillRows(list, data, fill) {
+    list.querySelectorAll('.resultwrap').forEach((slot, i) => {
+        slot.hidden = !data[i]
+        if (data[i]) fill(slot, data[i], i)
+    })
 }
 
 function showItem() {
@@ -518,16 +481,15 @@ function showItem() {
     const krcolor = row[4] || 'white'
 
     texts.textContent = row[3] || 'item'
-    texts.style.color = krcolor
+    midcard.style.setProperty('--kr', krcolor)
     gunimage.src = row[1]
-    gunimage.style.border = `7px solid ${krcolor}`
     setProgress(`${index + 1}/${items.length}`)
 
     midrow.classList.remove('answered')
-    topfinal.style.display = 'none'
-    aftercard.style.display = 'none'
-    input.style.display = ''
-    play.style.display = ''
+    topfinal.hidden = true
+    aftercard.hidden = true
+    input.hidden = false
+    play.hidden = false
     input.value = ''
     input.focus()
 }
@@ -555,8 +517,8 @@ function submitGuess() {
     saveProgress()
 
     midrow.classList.add('answered')
-    input.style.display = 'none'
-    play.style.display = 'none'
+    input.hidden = true
+    play.hidden = true
 
     guestext.textContent = formatKr(guess)
     anstext.textContent = formatKr(price)
@@ -564,321 +526,194 @@ function submitGuess() {
     judgetext.textContent = verdict.label
     continuebtn.textContent = index < items.length - 1 || maps.length ? 'CONTINUE' : 'SEE RESULTS'
 
-    topfinal.style.display = 'flex'
-    aftercard.style.display = 'flex'
+    topfinal.hidden = false
+    aftercard.hidden = false
 }
-function buildItemRow(r) {
+function fillItemRow(slot, r) {
     const krcolor = r.row[4] || 'white'
-
-    const row = document.createElement('div')
-    row.className = 'resultrow'
-
-    const img = document.createElement('img')
-    img.src = r.row[1]
-    img.style.borderColor = krcolor
-
-    const text = document.createElement('div')
-    text.className = 'resulttext'
-    const name = makeLabel('infotext', r.row[3] || 'item')
-    name.style.textAlign = 'left'
-    name.style.color = krcolor
-    const detail = makeLabel('infotext', `${formatKr(r.guess)} -> ${formatKr(r.price)}`)
-    detail.style.textAlign = 'left'
-    detail.style.fontSize = '12px'
-    detail.style.color = 'rgba(255, 255, 255, 0.575)'
-    text.append(name, detail)
-
-    const mult = document.createElement('div')
-    mult.className = 'resultmult'
-    const multLabel = makeLabel('infotext', formatMult(r.mult))
-    const sub = document.createElement('div')
-    sub.className = 'resultsub'
-    const judgeLabel = makeLabel('infotext', `${r.label} · ${formatAcc(r.acc)}`)
-    judgeLabel.style.fontSize = '12px'
-    judgeLabel.style.color = 'rgba(255, 255, 255, 0.575)'
-    sub.appendChild(judgeLabel)
-    mult.append(multLabel, sub)
-
-    row.append(img, text, mult)
-    return withStats(row, sub, r)
+    slot.querySelector('.resultrow').style.setProperty('--kr', krcolor)
+    slot.querySelector('.resultimg').src = r.row[1]
+    slot.querySelector('.resultname').textContent = r.row[3] || 'item'
+    slot.querySelector('.resultdetail').textContent = `${formatKr(r.guess)} -> ${formatKr(r.price)}`
+    slot.querySelector('.resultvalue').textContent = formatMult(r.mult)
+    slot.querySelector('.resultjudge').textContent = `${r.label} · ${formatAcc(r.acc)}`
+    resetStats(slot, r)
 }
 
-function buildMapRow(r, i) {
-    const row = document.createElement('div')
-    row.className = 'resultrow'
-
-    const img = document.createElement('img')
-    img.className = 'locthumb'
-    img.src = r.row[1] || ''
-    img.addEventListener('click', () => expandImage(img))
-
-    const text = document.createElement('div')
-    text.className = 'resulttext'
-    const name = makeLabel('infotext', r.row[5] || `Location ${i + 1}`)
-    name.style.textAlign = 'left'
-    text.appendChild(name)
-
-    const mult = document.createElement('div')
-    mult.className = 'resultmult'
-    const distLabel = makeLabel('infotext', formatDist(r.dist))
-    const sub = document.createElement('div')
-    sub.className = 'resultsub'
-    const judgeLabel = makeLabel('infotext', `${r.label} · ${formatAcc(r.acc)}`)
-    judgeLabel.style.fontSize = '12px'
-    judgeLabel.style.color = 'rgba(255, 255, 255, 0.575)'
-    sub.appendChild(judgeLabel)
-    mult.append(distLabel, sub)
-
-    row.append(img, text, mult)
-    return withStats(row, sub, r)
-}
-
-function showFinal() {
-    prompt.textContent = "Item results"
-    prompt.style.marginBottom = '20px'
-    setProgress('')
-    topfinal.style.display = 'none'
-    midrow.style.display = 'none'
-    input.style.display = 'none'
-    play.style.display = 'none'
-
-    const total = results.reduce((sum, r) => sum + Math.log(r.mult), 0)
-    avgtext.textContent = formatMult(Math.exp(total / results.length))
-
-    rows.textContent = ''
-    results.forEach(r => rows.appendChild(buildItemRow(r)))
-
-    finalbox.style.display = 'flex'
+function fillMapRow(slot, r, i) {
+    slot.querySelector('.resultimg').src = r.row[1] || ''
+    slot.querySelector('.resultname').textContent = r.row[5] || `Location ${i + 1}`
+    slot.querySelector('.resultvalue').textContent = formatDist(r.dist)
+    slot.querySelector('.resultjudge').textContent = `${r.label} · ${formatAcc(r.acc)}`
+    resetStats(slot, r)
 }
 
 function startMaps() {
     if (!maps.length) return
-    if (mapsview) mapsview.remove()
     mainbox.classList.add('wide')
 
-    finalbox.style.display = 'none'
-    midrow.style.display = 'none'
-    topfinal.style.display = 'none'
-    aftercard.style.display = 'none'
-    input.style.display = 'none'
-    play.style.display = 'none'
+    midrow.hidden = true
+    topfinal.hidden = true
+    aftercard.hidden = true
+    input.hidden = true
+    play.hidden = true
 
     mapIndex = mapResults.length
-
-    mapsview = document.createElement('div')
-    mapsview.className = 'mapsview'
-    mainbox.appendChild(mapsview)
+    mapsview.hidden = false
 
     if (mapIndex >= maps.length) showCombinedFinal()
     else showMapRound()
 }
 
+function fitBoth() {
+    if (!miniimg.naturalWidth) return
+    const maxW = Math.min(locCell.clientWidth, miniCell.clientWidth) - 8
+    const ratio = miniimg.naturalHeight / miniimg.naturalWidth
+    const apply = w => {
+        miniimg.style.width = `${w}px`
+        miniimg.style.height = `${w * ratio}px`
+        locimg.style.width = `${w + 8}px`
+        locimg.style.height = `${w * ratio + 8}px`
+    }
+    const root = document.documentElement
+    const fits = () => root.scrollHeight <= root.clientHeight
+    const prevSubmit = mapSubmit.hidden
+    const prevResult = mapResultBox.hidden
+    mapSubmit.hidden = true
+    mapResultBox.hidden = false
+
+    let lo = 80
+    let hi = Math.max(lo, maxW)
+    apply(hi)
+    if (!fits()) {
+        for (let n = 0; n < 12; n++) {
+            const mid = (lo + hi) / 2
+            apply(mid)
+            if (fits()) lo = mid
+            else hi = mid
+        }
+        apply(lo)
+    }
+
+    mapSubmit.hidden = prevSubmit
+    mapResultBox.hidden = prevResult
+}
+
 function showMapRound() {
     const mapRow = maps[mapIndex]
-    const ax = Number(mapRow[3])
-    const ay = Number(mapRow[4])
+    mapState = {
+        row: mapRow,
+        ax: Number(mapRow[3]),
+        ay: Number(mapRow[4]),
+        round: mapIndex,
+        baseTitle: `Where is this?${mapRow[5] ? ` (${mapRow[5]})` : ''}`,
+        guess: null,
+        submitted: false
+    }
 
-    const baseTitle = `Where is this?${mapRow[5] ? ` (${mapRow[5]})` : ''}`
-    const round = mapIndex
-    prompt.textContent = `${baseTitle} Click the minimap to place your guess`
+    prompt.textContent = `${mapState.baseTitle} Click the minimap to place your guess`
     prompt.style.marginBottom = '10px'
     setProgress(`${mapIndex + 1}/${maps.length}`)
-    mapsview.textContent = ''
 
-    const card = document.createElement('div')
-    card.className = 'mapcard'
+    combined.hidden = true
+    totalcard.hidden = true
+    mapcard.hidden = false
+    guessPin.hidden = true
+    answerPin.hidden = true
+    mapline.setAttribute('hidden', '')
+    minimap.querySelectorAll('.dot').forEach(d => d.remove())
+    mapSubmit.hidden = false
+    mapSubmit.classList.remove('ready')
+    mapResultBox.hidden = true
+    mapNext.textContent = mapIndex < maps.length - 1 ? 'CONTINUE' : 'SEE RESULTS'
 
-    const board = document.createElement('div')
-    board.className = 'mapboard'
-    const locCell = document.createElement('div')
-    locCell.className = 'mapcell'
-    const miniCell = document.createElement('div')
-    miniCell.className = 'mapcell'
-    board.append(locCell, miniCell)
-    card.appendChild(board)
-
-    const loc = document.createElement('img')
-    loc.className = 'locimg'
-    locCell.appendChild(loc)
-
-    const wrap = document.createElement('div')
-    wrap.className = 'minimap'
-
-    const mini = document.createElement('img')
-
-    const line = document.createElementNS(SVG_NS, 'svg')
-    line.setAttribute('class', 'mapline')
-    line.setAttribute('viewBox', '0 0 100 100')
-    line.setAttribute('preserveAspectRatio', 'none')
-    line.style.display = 'none'
-    const lineEl = document.createElementNS(SVG_NS, 'line')
-    line.appendChild(lineEl)
-
-    const guessPin = document.createElement('div')
-    guessPin.className = 'pin guesspin'
-    guessPin.style.display = 'none'
-
-    const answerPin = document.createElement('div')
-    answerPin.className = 'pin'
-    answerPin.style.display = 'none'
-
-    wrap.append(mini, line, guessPin, answerPin)
-    miniCell.appendChild(wrap)
-
-    const fitBoth = () => {
-        if (!mini.naturalWidth) return
-        const maxW = Math.min(locCell.clientWidth, miniCell.clientWidth) - 8
-        const ratio = mini.naturalHeight / mini.naturalWidth
-        const apply = w => {
-            mini.style.width = `${w}px`
-            mini.style.height = `${w * ratio}px`
-            loc.style.width = `${w + 8}px`
-            loc.style.height = `${w * ratio + 8}px`
-        }
-        const root = document.documentElement
-        const fits = () => root.scrollHeight <= root.clientHeight
-        const prevSubmit = submitBtn.style.display
-        const prevResult = resultBox.style.display
-        submitBtn.style.display = 'none'
-        resultBox.style.display = 'flex'
-
-        let lo = 80
-        let hi = Math.max(lo, maxW)
-        apply(hi)
-        if (!fits()) {
-            for (let n = 0; n < 12; n++) {
-                const mid = (lo + hi) / 2
-                apply(mid)
-                if (fits()) lo = mid
-                else hi = mid
-            }
-            apply(lo)
-        }
-
-        submitBtn.style.display = prevSubmit
-        resultBox.style.display = prevResult
-    }
     refitMaps = fitBoth
-    loc.addEventListener('load', fitBoth)
-    mini.addEventListener('load', fitBoth)
-    loc.src = mapRow[1] || ''
-    mini.src = mapRow[2]
+    locimg.src = mapRow[1] || ''
+    miniimg.src = mapRow[2]
 
-    const submitBtn = document.createElement('button')
-    submitBtn.className = 'playbutton'
-    submitBtn.textContent = 'SUBMIT'
-    submitBtn.style.opacity = '0.5'
-    card.appendChild(submitBtn)
-
-    const resultBox = document.createElement('div')
-    resultBox.className = 'maprresult'
-    resultBox.style.display = 'none'
-
-    const smallLabel = makeLabel('infotext', 'you were off by')
-    smallLabel.style.fontSize = '10px'
-    smallLabel.style.color = 'rgba(255, 255, 255, 0.575)'
-    const distLabel = makeLabel('multtext', '')
-    const judgeLabel = makeLabel('infotext judgetext', '')
-    const info = document.createElement('div')
-    info.className = 'mapinfo'
-    info.append(smallLabel, distLabel, judgeLabel)
-    const nextBtn = document.createElement('button')
-    nextBtn.className = 'playbutton continuebutton'
-    nextBtn.textContent = mapIndex < maps.length - 1 ? 'CONTINUE' : 'SEE RESULTS'
-    resultBox.append(info, nextBtn)
-    card.appendChild(resultBox)
-
-    mapsview.appendChild(card)
     requestAnimationFrame(fitBoth)
     setTimeout(fitBoth, 450)
     if (document.fonts) document.fonts.ready.then(fitBoth)
-
-    let guess = null
-    let submitted = false
-
-    wrap.addEventListener('click', e => {
-        if (submitted) return
-        const rect = mini.getBoundingClientRect()
-        if (!rect.width || !rect.height) return
-        const fx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
-        const fy = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
-        guess = { fx, fy }
-        guessPin.style.left = `${fx * 100}%`
-        guessPin.style.top = `${fy * 100}%`
-        guessPin.style.display = 'block'
-        submitBtn.style.opacity = '1'
-    })
-
-    submitBtn.addEventListener('click', () => {
-        if (!guess || submitted) return
-        if (!mini.naturalWidth || isNaN(ax) || isNaN(ay)) return
-        submitted = true
-
-        const nw = mini.naturalWidth
-        const nh = mini.naturalHeight
-        const afx = Math.min(1, Math.max(0, ax / nw))
-        const afy = Math.min(1, Math.max(0, ay / nh))
-
-        const dx = (guess.fx - afx) * nw
-        const dy = (guess.fy - afy) * nh
-        const dist = Math.sqrt(dx * dx + dy * dy)
-        const label = judgeDistance(dist)
-        const acc = mapAccuracy(dist)
-
-        mapResults.push({
-            kind: 'map',
-            row: mapRow,
-            dist,
-            label,
-            acc,
-            fx: guess.fx,
-            fy: guess.fy,
-            afx,
-            afy,
-            nw,
-            nh,
-            stats: sendResult(`m${mapIndex}`, { x: guess.fx.toFixed(4), y: guess.fy.toFixed(4) })
-        })
-        saveProgress()
-
-        mapResults[mapResults.length - 1].stats.then(stats => {
-            if (round !== mapIndex || !stats || !stats.points || !stats.points.length) return
-            addPeopleDots(wrap, stats.points)
-            const spot = spotOnCount(stats.points, afx, afy, nw, nh)
-            prompt.textContent = `${baseTitle} · ${spot} of ${stats.points.length} got spot on`
-        })
-
-        answerPin.style.left = `${afx * 100}%`
-        answerPin.style.top = `${afy * 100}%`
-        answerPin.style.display = 'block'
-
-        lineEl.setAttribute('x1', guess.fx * 100)
-        lineEl.setAttribute('y1', guess.fy * 100)
-        lineEl.setAttribute('x2', afx * 100)
-        lineEl.setAttribute('y2', afy * 100)
-        line.style.display = 'block'
-
-        distLabel.textContent = formatDist(dist)
-        judgeLabel.textContent = label
-
-        submitBtn.style.display = 'none'
-        resultBox.style.display = 'flex'
-    })
-
-    nextBtn.addEventListener('click', () => {
-        if (mapIndex < maps.length - 1) {
-            mapIndex += 1
-            showMapRound()
-        } else {
-            showCombinedFinal()
-        }
-    })
 }
 
-function makeSectionTitle(text) {
-    const title = makeLabel('infotext sectiontitle', text)
-    title.style.textAlign = 'left'
-    return title
+function placeGuess(e) {
+    const s = mapState
+    if (!s.row || s.submitted) return
+    const rect = miniimg.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const fx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+    const fy = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+    s.guess = { fx, fy }
+    guessPin.style.left = `${fx * 100}%`
+    guessPin.style.top = `${fy * 100}%`
+    guessPin.hidden = false
+    mapSubmit.classList.add('ready')
+}
+
+function submitMapGuess() {
+    const s = mapState
+    if (!s.row || !s.guess || s.submitted) return
+    if (!miniimg.naturalWidth || isNaN(s.ax) || isNaN(s.ay)) return
+    s.submitted = true
+
+    const nw = miniimg.naturalWidth
+    const nh = miniimg.naturalHeight
+    const afx = Math.min(1, Math.max(0, s.ax / nw))
+    const afy = Math.min(1, Math.max(0, s.ay / nh))
+
+    const dx = (s.guess.fx - afx) * nw
+    const dy = (s.guess.fy - afy) * nh
+    const dist = Math.sqrt(dx * dx + dy * dy)
+    const label = judgeDistance(dist)
+    const acc = mapAccuracy(dist)
+
+    mapResults.push({
+        kind: 'map',
+        row: s.row,
+        dist,
+        label,
+        acc,
+        fx: s.guess.fx,
+        fy: s.guess.fy,
+        afx,
+        afy,
+        nw,
+        nh,
+        stats: sendResult(`m${s.round}`, { x: s.guess.fx.toFixed(4), y: s.guess.fy.toFixed(4) })
+    })
+    saveProgress()
+
+    mapResults[mapResults.length - 1].stats.then(stats => {
+        if (s.round !== mapIndex || !stats || !stats.points || !stats.points.length) return
+        addPeopleDots(minimap, stats.points)
+        const spot = spotOnCount(stats.points, afx, afy, nw, nh)
+        prompt.textContent = `${s.baseTitle}`
+    })
+
+    answerPin.style.left = `${afx * 100}%`
+    answerPin.style.top = `${afy * 100}%`
+    answerPin.hidden = false
+
+    maplineEl.setAttribute('x1', s.guess.fx * 100)
+    maplineEl.setAttribute('y1', s.guess.fy * 100)
+    maplineEl.setAttribute('x2', afx * 100)
+    maplineEl.setAttribute('y2', afy * 100)
+    mapline.removeAttribute('hidden')
+
+    mapDist.textContent = formatDist(dist)
+    mapJudge.textContent = label
+
+    mapSubmit.hidden = true
+    mapResultBox.hidden = false
+}
+
+function nextMapRound() {
+    if (mapIndex < maps.length - 1) {
+        mapIndex += 1
+        showMapRound()
+    } else {
+        showCombinedFinal()
+    }
 }
 
 function showCombinedFinal() {
@@ -886,41 +721,15 @@ function showCombinedFinal() {
     refitMaps = null
     prompt.textContent = 'Final results'
     setProgress('')
-    mapsview.textContent = ''
 
-    const grid = document.createElement('div')
-    grid.className = 'finalgrid'
-
-    const itemCol = document.createElement('div')
-    itemCol.className = 'finalcol'
-    itemCol.appendChild(makeSectionTitle('Item results'))
-    const itemList = document.createElement('div')
-    itemList.className = 'rows'
-    results.forEach(r => itemList.appendChild(buildItemRow(r)))
-    itemCol.appendChild(itemList)
-
-    const mapCol = document.createElement('div')
-    mapCol.className = 'finalcol'
-    mapCol.appendChild(makeSectionTitle('Map results'))
-    const mapList = document.createElement('div')
-    mapList.className = 'rows'
-    mapResults.forEach((r, i) => mapList.appendChild(buildMapRow(r, i)))
-    mapCol.appendChild(mapList)
-
-    grid.append(itemCol, mapCol)
-    mapsview.appendChild(grid)
+    mapcard.hidden = true
+    combined.hidden = false
+    totalcard.hidden = false
+    fillRows(finalItems, results, fillItemRow)
+    fillRows(finalMaps, mapResults, fillMapRow)
 
     const accs = results.map(r => r.acc).concat(mapResults.map(r => r.acc))
-    const totalAcc = accs.reduce((sum, a) => sum + a, 0) / accs.length
-
-    const totalCard = document.createElement('div')
-    totalCard.className = 'avgcard totalcard'
-    const totalSmall = makeLabel('infotext', 'total accuracy')
-    totalSmall.style.fontSize = '12px'
-    totalSmall.style.color = 'rgba(255, 255, 255, 0.575)'
-    const totalBig = makeLabel('multtext', formatAcc(totalAcc))
-    totalCard.append(totalSmall, totalBig)
-    mapsview.appendChild(totalCard)
+    totalacc.textContent = formatAcc(accs.reduce((sum, a) => sum + a, 0) / accs.length)
 }
 
 function next() {
@@ -933,12 +742,21 @@ function next() {
 }
 
 function finishItems() {
-    if (maps.length) startMaps()
-    else showFinal()
+    startMaps()
 }
 
-archivebtn.innerHTML = ARCHIVE_SVG
-archivebtn.addEventListener('click', () => togglePopover(archivebtn, buildArchive, 320))
+
+document.querySelectorAll('.resultwrap').forEach(wireStats)
+document.querySelectorAll('.locthumb').forEach(img => img.addEventListener('click', () => expandImage(img)))
+archivebtn.addEventListener('click', () => togglePopover(archivebtn, 320))
+popcatcher.addEventListener('click', () => closePopover())
+document.querySelector('.popicon').addEventListener('click', () => closePopover())
+lightbox.addEventListener('click', () => { if (closeLight) closeLight() })
+minimap.addEventListener('click', placeGuess)
+mapSubmit.addEventListener('click', submitMapGuess)
+mapNext.addEventListener('click', nextMapRound)
+locimg.addEventListener('load', fitBoth)
+miniimg.addEventListener('load', fitBoth)
 window.addEventListener('resize', () => {
     if (refitMaps) refitMaps()
 })
@@ -950,7 +768,7 @@ startdate.textContent = new Date(`${DATE}T12:00:00`).toLocaleDateString('en-US',
 startbtn.addEventListener('click', () => {
     mainbox.classList.remove('prestart')
     if (refitMaps) refitMaps()
-    if (input.style.display !== 'none') input.focus()
+    if (!input.hidden) input.focus()
 })
 async function runfirst() {
     try {
@@ -970,7 +788,6 @@ async function runfirst() {
             if (e.key === 'Enter') submitGuess()
         })
         continuebtn.addEventListener('click', next)
-        mapsbtn.addEventListener('click', startMaps)
 
         loadProgress()
         results = results.slice(0, items.length)

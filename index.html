@@ -9,65 +9,316 @@
   <link rel="icon" type="image/png" href="krunker.png">
   <link rel="stylesheet" href="style.css">
 </head>
-  <body style="background-color: #dadada;">
-    <button id="archivebtn" class="archivebtn" title="Archive"></button>
-    <div class="mainbox prestart">
-      <div class="startbox">
-        <label id="startnum" class="infotext startnum"></label>
-        <img src="krunker.png" class="startlogo">
-        <label class="boldtext">Krunkle</label>
-        <label id="startdate" class="infotext startdate"></label>
-        <button class="playbutton" id="startbtn">PLAY</button>
-      </div>
+<body>
+  <button id="archivebtn" class="archivebtn" title="Archive"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></button>
 
-      <div class="topcard">
-        <img src="krunker.png" width="70px" style="margin: 2%; filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.4));">
-        <label class="boldtext">Krunkle</label>
-        <label id="progress" class="infotext progress"></label>
-      </div>
-      <label id="prompt" class="infotext" style="margin-bottom: 30px;">What is the price of this item?</label>
-      <div class="topfinal" style="display: none;">
+  <div class="mainbox prestart">
 
-        <div class="guesscard">
-          <label class="infotext" style="font-size: 10px; text-align: left; color: rgba(255, 255, 255, 0.575);">you guessed</label>
-          <label id="guesscardinput" class="infotext" style="text-align: left;">1241kr</label>
-        </div>
-
-        <div class="answercard">
-          <label class="infotext" style="font-size: 10px; text-align: left; color: rgb(80, 80, 80);">answer</label>
-          <label id="answercardinput" class="infotext" style="text-align: left; color: black;">1412kr</label>
-        </div>
-
-      </div>
-      <div class="midrow">
-        <div class="midcard">
-          <label id="text" class="infotext" style="margin-bottom: -20px;">item</label>
-          <img id="gunimage" src="">
-        </div>
-
-        <div class="aftercard" style="display: none;">
-          <label class="infotext" style="font-size: 10px; color: rgba(255, 255, 255, 0.575);">you landed</label>
-          <label id="multtext" class="multtext">1.00x</label>
-          <label id="judgetext" class="infotext judgetext">Spot on</label>
-          <button class="playbutton continuebutton" id="continue">CONTINUE</button>
-        </div>
-      </div>
-
-      <input id="krtag" type="number" placeholder="0KR" />
-      <button class="playbutton" id="submit">SUBMIT</button>
-
-      <div class="finalbox" style="display: none;">
-        <div class="avgcard">
-          <label class="infotext" style="font-size: 10px; text-align: left; color: rgba(255, 255, 255, 0.575);">average miss</label>
-          <label id="avgtext" class="infotext" style="text-align: left;">1.00x</label>
-        </div>
-        <div id="rows" class="rows"></div>
-        <button class="mapsbutton" id="maps">MAPS</button>
-      </div>
-
+    <!-- START SCREEN -->
+    <div class="startbox">
+      <label id="startnum" class="infotext startnum"></label>
+      <img src="krunker.png" class="startlogo">
+      <label class="boldtext">Krunkle</label>
+      <label id="startdate" class="infotext startdate"></label>
+      <button class="playbutton" id="startbtn">PLAY</button>
     </div>
 
-    <script src="app.js"></script>
-  </body>
+    <!-- HEADER -->
+    <div class="topcard">
+      <img src="krunker.png" class="toplogo">
+      <label class="boldtext">Krunkle</label>
+      <label id="progress" class="infotext progress"></label>
+    </div>
+    <label id="prompt" class="infotext">What is the price of this item?</label>
 
+    <!-- ITEM ROUND: guess + answer cards (after submitting) -->
+    <div class="topfinal" hidden>
+      <div class="guesscard">
+        <label class="infotext smalltext lefttext">you guessed</label>
+        <label id="guesscardinput" class="infotext lefttext">1241kr</label>
+      </div>
+      <div class="answercard">
+        <label class="infotext smalltext lefttext">answer</label>
+        <label id="answercardinput" class="infotext lefttext">1412kr</label>
+      </div>
+    </div>
+
+    <!-- ITEM ROUND: image + multiplier -->
+    <div class="midrow">
+      <div class="midcard">
+        <label id="text" class="infotext">item</label>
+        <img id="gunimage" src="">
+      </div>
+      <div class="aftercard" hidden>
+        <label class="infotext smalltext">you landed</label>
+        <label id="multtext" class="multtext">1.00x</label>
+        <label id="judgetext" class="infotext judgetext">Spot on</label>
+        <button class="playbutton continuebutton" id="continue">CONTINUE</button>
+      </div>
+    </div>
+
+    <input id="krtag" type="number" placeholder="0KR" />
+    <button class="playbutton" id="submit">SUBMIT</button>
+
+    <!-- MAP ROUNDS + COMBINED FINAL -->
+    <div class="mapsview" hidden>
+
+      <div class="mapcard" hidden>
+        <div class="mapboard">
+          <div class="mapcell">
+            <img class="locimg" id="locimg" alt="">
+          </div>
+          <div class="mapcell">
+            <div class="minimap" id="minimap">
+              <img id="miniimg" alt="">
+              <svg class="mapline" id="mapline" viewBox="0 0 100 100" preserveAspectRatio="none" hidden>
+                <line id="maplineel" x1="0" y1="0" x2="0" y2="0"/>
+              </svg>
+              <div class="pin guesspin" id="guesspin" hidden></div>
+              <div class="pin answerpin" id="answerpin" hidden></div>
+            </div>
+          </div>
+        </div>
+        <button class="playbutton" id="mapsubmit">SUBMIT</button>
+        <div class="maprresult" id="mapresult" hidden>
+          <div class="mapinfo">
+            <label class="infotext smalltext">you were off by</label>
+            <label class="multtext" id="mapdist"></label>
+            <label class="infotext judgetext" id="mapjudge"></label>
+          </div>
+          <button class="playbutton continuebutton" id="mapnext">CONTINUE</button>
+        </div>
+      </div>
+
+      <div class="finalgrid" id="combined" hidden>
+        <div class="finalcol">
+          <label class="infotext sectiontitle">Item results</label>
+          <div class="rows" id="finalitems">
+            <div class="resultwrap" hidden>
+              <div class="resultrow">
+                <img class="resultimg" alt="">
+                <div class="resulttext">
+                  <label class="infotext resultname"></label>
+                    <label class="infotext resultdetail"></label>
+                </div>
+                <div class="resultmult">
+                  <label class="infotext resultvalue"></label>
+                  <div class="resultsub">
+                    <label class="infotext resultjudge"></label>
+                    <button class="eyebtn" title="Show everyone's guesses"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="statspanel" hidden>
+                <label class="infotext statstitle"></label>
+                <label class="infotext statsnote statsstatus"></label>
+                <div class="pricestats" hidden>
+                <div class="statschartwrap">
+                  <div class="statschart"><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div></div>
+                  <div class="statsline answerline"></div>
+                  <div class="statsline youline"></div>
+                  <div class="youtag">You</div>
+                </div>
+                <div class="statsaxis">
+                  <label class="infotext axisvalue axislow"></label>
+                  <div class="axiscenter">
+                    <label class="infotext axisvalue axisanswer"></label>
+                    <label class="infotext axissub">answer</label>
+                  </div>
+                  <label class="infotext axisvalue axishigh"></label>
+                </div>
+              </div>
+              </div>
+            </div>
+            <div class="resultwrap" hidden>
+              <div class="resultrow">
+                <img class="resultimg" alt="">
+                <div class="resulttext">
+                  <label class="infotext resultname"></label>
+                    <label class="infotext resultdetail"></label>
+                </div>
+                <div class="resultmult">
+                  <label class="infotext resultvalue"></label>
+                  <div class="resultsub">
+                    <label class="infotext resultjudge"></label>
+                    <button class="eyebtn" title="Show everyone's guesses"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="statspanel" hidden>
+                <label class="infotext statstitle"></label>
+                <label class="infotext statsnote statsstatus"></label>
+                <div class="pricestats" hidden>
+                <div class="statschartwrap">
+                  <div class="statschart"><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div></div>
+                  <div class="statsline answerline"></div>
+                  <div class="statsline youline"></div>
+                  <div class="youtag">You</div>
+                </div>
+                <div class="statsaxis">
+                  <label class="infotext axisvalue axislow"></label>
+                  <div class="axiscenter">
+                    <label class="infotext axisvalue axisanswer"></label>
+                    <label class="infotext axissub">answer</label>
+                  </div>
+                  <label class="infotext axisvalue axishigh"></label>
+                </div>
+              </div>
+              </div>
+            </div>
+            <div class="resultwrap" hidden>
+              <div class="resultrow">
+                <img class="resultimg" alt="">
+                <div class="resulttext">
+                  <label class="infotext resultname"></label>
+                    <label class="infotext resultdetail"></label>
+                </div>
+                <div class="resultmult">
+                  <label class="infotext resultvalue"></label>
+                  <div class="resultsub">
+                    <label class="infotext resultjudge"></label>
+                    <button class="eyebtn" title="Show everyone's guesses"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="statspanel" hidden>
+                <label class="infotext statstitle"></label>
+                <label class="infotext statsnote statsstatus"></label>
+                <div class="pricestats" hidden>
+                <div class="statschartwrap">
+                  <div class="statschart"><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div><div class="statsbar"></div></div>
+                  <div class="statsline answerline"></div>
+                  <div class="statsline youline"></div>
+                  <div class="youtag">You</div>
+                </div>
+                <div class="statsaxis">
+                  <label class="infotext axisvalue axislow"></label>
+                  <div class="axiscenter">
+                    <label class="infotext axisvalue axisanswer"></label>
+                    <label class="infotext axissub">answer</label>
+                  </div>
+                  <label class="infotext axisvalue axishigh"></label>
+                </div>
+              </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="finalcol">
+          <label class="infotext sectiontitle">Map results</label>
+          <div class="rows" id="finalmaps">
+            <div class="resultwrap" hidden>
+              <div class="resultrow">
+                <img class="resultimg locthumb" alt="">
+                <div class="resulttext">
+                  <label class="infotext resultname"></label>
+                </div>
+                <div class="resultmult">
+                  <label class="infotext resultvalue"></label>
+                  <div class="resultsub">
+                    <label class="infotext resultjudge"></label>
+                    <button class="eyebtn" title="Show everyone's guesses"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="statspanel" hidden>
+                <label class="infotext statstitle"></label>
+                <label class="infotext statsnote statsstatus"></label>
+                <div class="mapstats" hidden>
+                <div class="minimap statsmap">
+                  <img class="statsimg" alt="">
+                  <div class="pin answerpin"></div>
+                  <div class="pin guesspin minepin"></div>
+                </div>
+                <label class="infotext statsnote spotnote"></label>
+              </div>
+              </div>
+            </div>
+            <div class="resultwrap" hidden>
+              <div class="resultrow">
+                <img class="resultimg locthumb" alt="">
+                <div class="resulttext">
+                  <label class="infotext resultname"></label>
+                </div>
+                <div class="resultmult">
+                  <label class="infotext resultvalue"></label>
+                  <div class="resultsub">
+                    <label class="infotext resultjudge"></label>
+                    <button class="eyebtn" title="Show everyone's guesses"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="statspanel" hidden>
+                <label class="infotext statstitle"></label>
+                <label class="infotext statsnote statsstatus"></label>
+                <div class="mapstats" hidden>
+                <div class="minimap statsmap">
+                  <img class="statsimg" alt="">
+                  <div class="pin answerpin"></div>
+                  <div class="pin guesspin minepin"></div>
+                </div>
+                <label class="infotext statsnote spotnote"></label>
+              </div>
+              </div>
+            </div>
+            <div class="resultwrap" hidden>
+              <div class="resultrow">
+                <img class="resultimg locthumb" alt="">
+                <div class="resulttext">
+                  <label class="infotext resultname"></label>
+                </div>
+                <div class="resultmult">
+                  <label class="infotext resultvalue"></label>
+                  <div class="resultsub">
+                    <label class="infotext resultjudge"></label>
+                    <button class="eyebtn" title="Show everyone's guesses"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="statspanel" hidden>
+                <label class="infotext statstitle"></label>
+                <label class="infotext statsnote statsstatus"></label>
+                <div class="mapstats" hidden>
+                <div class="minimap statsmap">
+                  <img class="statsimg" alt="">
+                  <div class="pin answerpin"></div>
+                  <div class="pin guesspin minepin"></div>
+                </div>
+                <label class="infotext statsnote spotnote"></label>
+              </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="avgcard totalcard" id="totalcard" hidden>
+        <label class="infotext totalsmall">total accuracy</label>
+        <label class="multtext" id="totalacc"></label>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="popcatcher" hidden></div>
+  <div class="popover" id="archivepopover" hidden>
+    <div class="pophead">
+      <span class="popicon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span>
+      <label class="boldtext poptitle">Archive</label>
+    </div>
+    <div class="popbody archivepanel">
+      <label class="infotext statsnote archiveempty" hidden>no days yet</label>
+      <div class="archivegrid" id="archivegrid"></div>
+    </div>
+  </div>
+
+  <div class="lightbox" hidden>
+    <img class="lightimg" alt="">
+  </div>
+
+  <template id="tpl-archiveday"><button class="archiveday"></button></template>
+  <template id="tpl-dot"><div class="dot"></div></template>
+
+  <script src="app.js"></script>
+</body>
 </html>
