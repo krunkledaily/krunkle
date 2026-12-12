@@ -14,7 +14,7 @@
 
   <div class="mainbox prestart">
 
-    <!-- START SCREEN -->
+    <!-- start thing -->
     <div class="startbox">
       <label id="startnum" class="infotext startnum"></label>
       <img src="krunker.png" class="startlogo">
@@ -23,7 +23,6 @@
       <button class="playbutton" id="startbtn">PLAY</button>
     </div>
 
-    <!-- HEADER -->
     <div class="topcard">
       <img src="krunker.png" class="toplogo">
       <label class="boldtext">Krunkle</label>
@@ -31,7 +30,6 @@
     </div>
     <label id="prompt" class="infotext">What is the price of this item?</label>
 
-    <!-- ITEM ROUND: guess + answer cards (after submitting) -->
     <div class="topfinal" hidden>
       <div class="guesscard">
         <label class="infotext smalltext lefttext">you guessed</label>
@@ -43,7 +41,6 @@
       </div>
     </div>
 
-    <!-- ITEM ROUND: image + multiplier -->
     <div class="midrow">
       <div class="midcard">
         <label id="text" class="infotext">item</label>
@@ -60,23 +57,29 @@
     <input id="krtag" type="number" placeholder="0KR" />
     <button class="playbutton" id="submit">SUBMIT</button>
 
-    <!-- MAP ROUNDS + COMBINED FINAL -->
     <div class="mapsview" hidden>
 
       <div class="mapcard" hidden>
         <div class="mapboard">
           <div class="mapcell">
-            <img class="locimg" id="locimg" alt="">
+            <div class="zoomhost">
+              <img class="locimg" id="locimg" alt="">
+              <button class="zoombtn" id="loczoom" aria-label="Enlarge screenshot"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5M11 8v6M8 11h6"/></svg></button>
+            </div>
           </div>
           <div class="mapcell">
-            <div class="minimap" id="minimap">
-              <img id="miniimg" alt="">
-              <svg class="mapline" id="mapline" viewBox="0 0 100 100" preserveAspectRatio="none" hidden>
-                <line id="maplineel" x1="0" y1="0" x2="0" y2="0"/>
-              </svg>
-              <div class="pin guesspin" id="guesspin" hidden></div>
-              <div class="pin answerpin" id="answerpin" hidden></div>
-            </div>
+            <div class="zoomhost">
+              <div class="minipan" id="minipan">
+                <div class="minimap" id="minimap">
+                  <img id="miniimg" alt="">
+                  <svg class="mapline" id="mapline" viewBox="0 0 100 100" preserveAspectRatio="none" hidden>
+                    <line id="maplineel" x1="0" y1="0" x2="0" y2="0"/>
+                  </svg>
+                  <div class="pin guesspin" id="guesspin" hidden></div>
+                  <div class="pin answerpin" id="answerpin" hidden></div>
+                </div>
+              </div>
+            </div> 
           </div>
         </div>
         <button class="playbutton" id="mapsubmit">SUBMIT</button>
@@ -228,7 +231,7 @@
                 <div class="minimap statsmap">
                   <img class="statsimg" alt="">
                   <div class="pin answerpin"></div>
-                  <div class="pin guesspin minepin"></div>
+                  <div class="dot minepin"></div>
                 </div>
                 <label class="infotext statsnote spotnote"></label>
               </div>
@@ -255,7 +258,7 @@
                 <div class="minimap statsmap">
                   <img class="statsimg" alt="">
                   <div class="pin answerpin"></div>
-                  <div class="pin guesspin minepin"></div>
+                  <div class="dot minepin"></div>
                 </div>
                 <label class="infotext statsnote spotnote"></label>
               </div>
@@ -282,7 +285,7 @@
                 <div class="minimap statsmap">
                   <img class="statsimg" alt="">
                   <div class="pin answerpin"></div>
-                  <div class="pin guesspin minepin"></div>
+                  <div class="dot minepin"></div>
                 </div>
                 <label class="infotext statsnote spotnote"></label>
               </div>
@@ -303,7 +306,6 @@
   <div class="popcatcher" hidden></div>
   <div class="popover" id="archivepopover" hidden>
     <div class="pophead">
-      <span class="popicon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span>
       <label class="boldtext poptitle">Archive</label>
     </div>
     <div class="popbody archivepanel">

@@ -217,7 +217,7 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   corner-shape: squircle;
   padding: 15px;
   margin: 10px;
-  margin-top: 0px;
+  margin-top: 10px;
 }
 
 .resultrow img {
@@ -301,22 +301,18 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   margin-top: auto;
   appearance: none;
   border: none;
-  background-color: var(--astra);
+  background-color: #ffffffcd;
   color: var(--spruce);
 
   padding: 12px 24px;
   font-family: 'FFF Forward', sans-serif;
   font-size: 16px;
 
-  width: 300px;
+  width: 420px;
+  height: 50px;
   margin-bottom: 20px;
-  border-radius: 50px;
+  border-radius: 20px;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-}
-
-#krtag:hover {
-  transform: scale(1.06);
 }
 
 #gunimage {
@@ -551,7 +547,7 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background-color: var(--shade);
+  background-color: color-mix(in srgb, var(--bell) 85%, black 15%);
   border-radius: 20px;
   corner-shape: squircle;
   padding: 15px;
@@ -712,7 +708,7 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   border-radius: 24px;
   corner-shape: squircle;
   padding: 16px;
-  box-shadow: 0px 20px 50px rgba(53, 68, 74, 0.45);
+  box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.10);
   opacity: 0;
   transition: opacity 0.15s ease;
 }
@@ -881,3 +877,76 @@ body { background-color: #dadada; }
 }
 .axislow { text-align: left; }
 .axishigh { text-align: right; }
+
+@media (max-width: 640px) {
+  .zoombtn { display: flex; }
+
+  .mainbox,
+  .mainbox.wide,
+  .mainbox.wide.final,
+  .mainbox.prestart:is(.wide, .final) {
+    width: 96% !important;
+    min-width: 0;
+    max-width: none;
+  }
+  
+  .mapcell,
+  .mapcell:first-child,
+  .mapcell:last-child {
+    display: block;
+  }
+
+  .zoomhost {
+    display: block;
+    width: 100%;
+  }
+
+  .locimg {
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .minimap {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .minimap img {
+    width: 100% !important;
+    height: auto !important;
+    max-width: none;
+  }
+}
+.zoomhost {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+}
+.zoombtn {
+  display: none;
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--spruce);
+  color: var(--astra);
+  cursor: pointer;
+  filter: drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.4));
+}
+
+.dot.minepin {
+  z-index: 5;
+  background-color: #ff2d2d;
+  border-color: var(--astra);
+}
+
+.minipan { display: block; }

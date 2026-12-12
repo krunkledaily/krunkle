@@ -21,9 +21,11 @@ const midcard = document.querySelector('.midcard')
 const mapsview = document.querySelector('.mapsview')
 const mapcard = document.querySelector('.mapcard')
 const locimg = document.querySelector('#locimg')
-const locCell = locimg.parentElement
+const locCell = locimg.closest('.mapcell')
 const minimap = document.querySelector('#minimap')
-const miniCell = minimap.parentElement
+const miniCell = minimap.closest('.mapcell')
+const minipan = document.querySelector('#minipan')
+const locZoom = document.querySelector('#loczoom')
 const miniimg = document.querySelector('#miniimg')
 const mapline = document.querySelector('#mapline')
 const maplineEl = document.querySelector('#maplineel')
@@ -205,7 +207,9 @@ function formatAcc(acc) {
 
 function setProgress() {
     const n = Object.keys(dayInfo).sort().indexOf(DATE) + 1
+    if (!isMobile()) {
     progress.textContent = n > 0 ? `No. ${n}` : ''
+    }
 }
 
 function dayStatus(date) {
@@ -231,7 +235,7 @@ function goToDate(date) {
 let closeTimer = null
 let closeLight = null
 let mapState = {}
-
+const isMobile = () => window.matchMedia('(max-width: 640px)').matches
 function closePopover(instant) {
     if (!openPopover) return
     const p = openPopover
@@ -408,7 +412,7 @@ function renderMapStats(panel, stats, r) {
     mine.style.left = `${r.fx * 100}%`
     mine.style.top = `${r.fy * 100}%`
 
-    wrap.querySelectorAll('.dot').forEach(d => d.remove())
+    wrap.querySelectorAll('.dot:not(.minepin)').forEach(d => d.remove())
     addPeopleDots(wrap, stats.points)
 
     const spot = spotOnCount(stats.points, r.afx, r.afy, r.nw, r.nh)
@@ -564,8 +568,8 @@ function startMaps() {
     if (mapIndex >= maps.length) showCombinedFinal()
     else showMapRound()
 }
-
 function fitBoth() {
+    if (isMobile()) return
     if (!miniimg.naturalWidth) return
     const maxW = Math.min(locCell.clientWidth, miniCell.clientWidth) - 8
     const ratio = miniimg.naturalHeight / miniimg.naturalWidth
@@ -575,6 +579,12 @@ function fitBoth() {
         locimg.style.width = `${w + 8}px`
         locimg.style.height = `${w * ratio + 8}px`
     }
+
+    if (isMobile()) {
+        apply(maxW)
+        return
+    }
+
     const root = document.documentElement
     const fits = () => root.scrollHeight <= root.clientHeight
     const prevSubmit = mapSubmit.hidden
@@ -611,7 +621,7 @@ function showMapRound() {
         submitted: false
     }
 
-    prompt.textContent = `${mapState.baseTitle} Click the minimap to place your guess`
+    prompt.textContent = `${mapState.baseTitle}`
     prompt.style.marginBottom = '10px'
     setProgress(`${mapIndex + 1}/${maps.length}`)
 
@@ -755,6 +765,7 @@ lightbox.addEventListener('click', () => { if (closeLight) closeLight() })
 minimap.addEventListener('click', placeGuess)
 mapSubmit.addEventListener('click', submitMapGuess)
 mapNext.addEventListener('click', nextMapRound)
+locZoom.addEventListener('click', () => expandImage(locimg))
 locimg.addEventListener('load', fitBoth)
 miniimg.addEventListener('load', fitBoth)
 window.addEventListener('resize', () => {
