@@ -49,10 +49,47 @@ const lightbox = document.querySelector('.lightbox')
 const lightimg = document.querySelector('.lightimg')
 const dayTemplate = document.querySelector('#tpl-archiveday')
 const dotTemplate = document.querySelector('#tpl-dot')
+const krWrapTemplate = document.querySelector('#tpl-krwrap')
+const krcard = document.querySelector('#krcard')
+const krcount = document.querySelector('#krcount')
+const krringfg = document.querySelector('#krringfg')
+const krscene = document.querySelector('#krscene')
+const krview = document.querySelector('.krview')
+const krpass = document.querySelector('#krpass')
+const krclock = document.querySelector('#krclock')
+const krbar = document.querySelector('#krbar')
+const krinput = document.querySelector('#krinput')
+const krsubmit = document.querySelector('#krsubmit')
+const krfeedback = document.querySelector('#krfeedback')
+const krtried = document.querySelector('#krtried')
+const krresult = document.querySelector('#krresult')
+const krresulttop = document.querySelector('#krresulttop')
+const krpoints = document.querySelector('#krpoints')
+const krtier = document.querySelector('#krtier')
+const krnext = document.querySelector('#krnext')
+const finalMapCol = document.querySelector('#finalmapcol')
+const finalKrCol = document.querySelector('#finalkrcol')
+const finalKr = document.querySelector('#finalkr')
+const krtotalcard = document.querySelector('#krtotalcard')
+const krtotalpts = document.querySelector('#krtotalpts')
+const krtotalm = document.querySelector('#krtotalm')
 
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQTfM-GqRPwQqhlc9bhvLeVUUdnh64hs8Hlmvbi29-Ccdjb7LiI5vNVKrCWVkCgZtGpNHQid1l6_AAt/pub?gid=0&single=true&output=csv'
 const STATS_URL = 'https://script.google.com/macros/s/AKfycbzKPrpYh6-rLzB0pFFmoU68GizY3mFjTNJ3xe_AjsjZ1O7LnYlan7ODtz8oKuw9rpGW/exec'
 const ITEMS_PER_DAY = 3
+const KR_PER_DAY = 4
+const KR_SECONDS = 30
+const KR_PAN_POINTS = 100
+const KRILLION_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQTfM-GqRPwQqhlc9bhvLeVUUdnh64hs8Hlmvbi29-Ccdjb7LiI5vNVKrCWVkCgZtGpNHQid1l6_AAt/pub?gid=1068954637&single=true&output=csv'
+const KR_TIERS = [
+    { key: 'plankton', name: 'Plankton', points: 10, m: 100 },
+    { key: 'tooclever', name: 'Too Clever', points: 15, m: 150 },
+    { key: 'schooler', name: 'Schooler', points: 30, m: 300 },
+    { key: 'rare', name: 'Rare', points: 60, m: 600 },
+    { key: 'deepcut', name: 'Deep Cut', points: 85, m: 850 },
+    { key: 'krunkillion', name: 'One in a Krunkillion', points: 100, m: 1000 }
+]
+const KR_MISS = { key: 'miss', name: 'Miss', points: 0, m: 0 }
 const MAP_MAX_MISS = 75
 const PRICE_MAX_MULT = 2
 const BUCKETS = 20
@@ -70,6 +107,10 @@ let index = 0
 let results = []
 let mapIndex = 0
 let mapResults = []
+let krQuestions = []
+let krIndex = 0
+let krResults = []
+let krState = {}
 let allRows = []
 let dayInfo = {}
 let refitMaps = null
@@ -82,7 +123,8 @@ function saveProgress() {
     try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
             results: results.map(strip),
-            mapResults: mapResults.map(strip)
+            mapResults: mapResults.map(strip),
+            krResults: krResults.map(r => ({ typed: r.typed, matched: r.matched, tier: r.tier }))
         }))
     } catch (err) {
         console.error(err)
@@ -95,6 +137,7 @@ function loadProgress() {
         if (!saved) return
         results = saved.results.map((r, i) => ({ ...r, stats: sendResult(`q${i}`, {}) }))
         mapResults = saved.mapResults.map((r, i) => ({ ...r, stats: sendResult(`m${i}`, {}) }))
+        krResults = (saved.krResults || []).map(r => ({ ...r }))
     } catch (err) {
         console.error(err)
     }
@@ -104,6 +147,100 @@ function toIsoDate(value) {
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
     if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`
     return value
+}
+
+function parseCsv(text) {
+    const rows = []
+    let row = []
+    let cell = ''
+    let quoted = false
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i]
+        if (quoted) {
+            if (c === '"' && text[i + 1] === '"') {
+                cell += '"'
+                i++
+            } else if (c === '"') {
+                quoted = false
+            } else {
+                cell += c
+            }
+        } else if (c === '"') {
+            quoted = true
+        } else if (c === ',') {
+            row.push(cell)
+            cell = ''
+        } else if (c === '\n' || c === '\r') {
+            if (c === '\r' && text[i + 1] === '\n') i++
+            row.push(cell)
+            rows.push(row)
+            row = []
+            cell = ''
+        } else {
+            cell += c
+        }
+    }
+    row.push(cell)
+    rows.push(row)
+    return rows.map(r => r.map(x => x.trim()))
+}
+
+function normAnswer(value) {
+    return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+}
+
+function tierFromLabel(label) {
+    const key = label.toLowerCase().replace(/[^a-z]/g, '')
+    if (key.startsWith('oneina')) return KR_TIERS[KR_TIERS.length - 1]
+    return KR_TIERS.find(t => t.key === key) || null
+}
+
+function tierByKey(key) {
+    return KR_TIERS.find(t => t.key === key) || KR_MISS
+}
+
+function parseKrillion(rows) {
+    const byDate = {}
+    let current = null
+    rows.forEach(r => {
+        const date = toIsoDate(r[0] || '')
+        if (ISO_DATE.test(date)) {
+            current = r[1] ? { date, question: r[1], tiers: {} } : null
+            if (current) {
+                if (!byDate[date]) byDate[date] = []
+                byDate[date].push(current)
+            }
+            return
+        }
+        const tier = tierFromLabel(r[0] || '')
+        if (!current || !tier) return
+        const answers = r.slice(1).filter(Boolean)
+        current.tiers[tier.key] = (current.tiers[tier.key] || []).concat(answers)
+    })
+
+    Object.keys(byDate).forEach(date => {
+        byDate[date].forEach(q => {
+            q.entries = KR_TIERS.flatMap(t => (q.tiers[t.key] || [])
+                .map(text => {
+                    const norm = normAnswer(text)
+                    return { text, norm, collapsed: collapseRepeats(norm), digits: norm.replace(/\D/g, ''), words: answerWords(text), tier: t }
+                })
+                .filter(e => e.norm))
+        })
+        byDate[date] = byDate[date].filter(q => q.entries.length)
+    })
+    return byDate
+}
+
+async function getKrillionText(mainCsv) {
+    if (!KRILLION_URL) return mainCsv
+    try {
+        const res = await fetch(KRILLION_URL)
+        return await res.text()
+    } catch (err) {
+        console.error(err)
+        return ''
+    }
 }
 
 async function getDailyData() {
@@ -124,16 +261,27 @@ async function getDailyData() {
         const isItem = r[1] && Number(r[2]) > 0
         const isMap = /^https?:\/\//.test(r[2] || '')
         if (!isItem && !isMap) return
-        if (!dayInfo[r[0]]) dayInfo[r[0]] = { items: 0, maps: 0 }
+        if (!dayInfo[r[0]]) dayInfo[r[0]] = { items: 0, maps: 0, kr: 0 }
         if (isItem) dayInfo[r[0]].items = Math.min(ITEMS_PER_DAY, dayInfo[r[0]].items + 1)
         else dayInfo[r[0]].maps = Math.min(ITEMS_PER_DAY, dayInfo[r[0]].maps + 1)
     })
 
     const dayRows = allRows.filter(r => r[0] === DATE)
 
+    let krByDate = {}
+    try {
+        krByDate = parseKrillion(parseCsv(await getKrillionText(csv)))
+    } catch (err) {
+        console.error(err)
+    }
+    Object.keys(krByDate).forEach(d => {
+        if (dayInfo[d]) dayInfo[d].kr = Math.min(KR_PER_DAY, krByDate[d].length)
+    })
+
     return {
         items: dayRows.filter(r => r[1] && Number(r[2]) > 0).slice(0, ITEMS_PER_DAY),
-        maps: dayRows.filter(r => /^https?:\/\//.test(r[2] || '')).slice(0, ITEMS_PER_DAY)
+        maps: dayRows.filter(r => /^https?:\/\//.test(r[2] || '')).slice(0, ITEMS_PER_DAY),
+        kr: (krByDate[DATE] || []).slice(0, KR_PER_DAY)
     }
 }
 function getPlayerId() {
@@ -220,8 +368,9 @@ function dayStatus(date) {
         if (!saved) return 'none'
         const doneItems = (saved.results || []).length
         const doneMaps = (saved.mapResults || []).length
-        if (doneItems >= info.items && doneMaps >= info.maps) return 'done'
-        if (doneItems + doneMaps > 0) return 'part'
+        const doneKr = (saved.krResults || []).length
+        if (doneItems >= info.items && doneMaps >= info.maps && doneKr >= (info.kr || 0)) return 'done'
+        if (doneItems + doneMaps + doneKr > 0) return 'part'
     } catch (err) {
         console.error(err)
     }
@@ -528,7 +677,7 @@ function submitGuess() {
     anstext.textContent = formatKr(price)
     multtext.textContent = formatMult(verdict.mult)
     judgetext.textContent = verdict.label
-    continuebtn.textContent = index < items.length - 1 || maps.length ? 'CONTINUE' : 'SEE RESULTS'
+    continuebtn.textContent = index < items.length - 1 || maps.length || krQuestions.length ? 'CONTINUE' : 'SEE RESULTS'
 
     topfinal.hidden = false
     aftercard.hidden = false
@@ -553,20 +702,29 @@ function fillMapRow(slot, r, i) {
 }
 
 function startMaps() {
-    if (!maps.length) return
-    mainbox.classList.add('wide')
-
     midrow.hidden = true
     topfinal.hidden = true
     aftercard.hidden = true
     input.hidden = true
     play.hidden = true
-
-    mapIndex = mapResults.length
     mapsview.hidden = false
 
-    if (mapIndex >= maps.length) showCombinedFinal()
+    if (!maps.length) {
+        afterMaps()
+        return
+    }
+
+    mainbox.classList.add('wide')
+    mapIndex = mapResults.length
+
+    if (mapIndex >= maps.length) afterMaps()
     else showMapRound()
+}
+
+function afterMaps() {
+    krIndex = krResults.length
+    if (krIndex >= krQuestions.length) showCombinedFinal()
+    else showKrillionRound()
 }
 function fitBoth() {
     if (isMobile()) return
@@ -627,6 +785,8 @@ function showMapRound() {
 
     combined.hidden = true
     totalcard.hidden = true
+    krtotalcard.hidden = true
+    krcard.hidden = true
     mapcard.hidden = false
     guessPin.hidden = true
     answerPin.hidden = true
@@ -694,7 +854,7 @@ function submitMapGuess() {
     saveProgress()
 
     mapResults[mapResults.length - 1].stats.then(stats => {
-        if (s.round !== mapIndex || !stats || !stats.points || !stats.points.length) return
+        if (mapcard.hidden || s.round !== mapIndex || !stats || !stats.points || !stats.points.length) return
         addPeopleDots(minimap, stats.points)
         const spot = spotOnCount(stats.points, afx, afy, nw, nh)
         prompt.textContent = `${s.baseTitle}`
@@ -722,24 +882,338 @@ function nextMapRound() {
         mapIndex += 1
         showMapRound()
     } else {
+        afterMaps()
+    }
+}
+
+function normalizeKrResults() {
+    krResults = krResults.slice(0, krQuestions.length)
+    krResults.forEach((r, i) => { r.q = krQuestions[i] })
+}
+
+function typoLimit(length) {
+    if (length < 3) return 0
+    return Math.max(1, Math.floor(length * 0.4))
+}
+
+function collapseRepeats(value) {
+    return value.replace(/(.)\1+/g, '$1')
+}
+
+function answerWords(value) {
+    return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean)
+}
+
+function editDistance(a, b) {
+    const m = a.length
+    const n = b.length
+    const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0))
+    for (let i = 0; i <= m; i++) d[i][0] = i
+    for (let j = 0; j <= n; j++) d[0][j] = j
+    for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1
+            d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
+            }
+        }
+    }
+    return d[m][n]
+}
+
+function prefixDistance(a, b) {
+    let best = Infinity
+    for (let k = a.length - 1; k <= a.length + 1; k++) {
+        if (k < 1) continue
+        best = Math.min(best, editDistance(a, b.slice(0, Math.min(k, b.length))))
+    }
+    return best
+}
+
+function wordsMatch(tw, ew) {
+    if (tw === ew) return true
+    if (tw.length >= 3 && ew.startsWith(tw)) return true
+    if (ew.length >= 4 && tw.startsWith(ew)) return true
+    if (tw.length >= 3 && editDistance(tw, ew) <= typoLimit(Math.max(tw.length, ew.length))) return true
+    return tw.length >= 4 && prefixDistance(tw, ew) <= Math.floor(tw.length * 0.35)
+}
+
+function matchScore(typed, e) {
+    const a = typed.norm
+    const b = e.norm
+    if (a === b) return 1000
+    if (b.length <= 2 || a.length < 2) return 0
+    if (typed.digits && typed.digits !== e.digits) return 0
+
+    const full = Math.min(editDistance(a, b), editDistance(typed.collapsed, e.collapsed))
+    if (full <= typoLimit(Math.max(a.length, b.length))) return 900 - full
+
+    if (a.length >= 3 && b.startsWith(a)) return 800 + a.length / b.length * 10
+    if (b.length >= 4 && a.startsWith(b)) return 780 + b.length / a.length * 10
+    if (a.length >= 4 && prefixDistance(a, b) <= Math.floor(a.length * 0.35)) return 700
+    if (a.length >= 4 && b.includes(a)) return 600 + a.length / b.length * 10
+    if (b.length >= 4 && a.includes(b)) return 580 + b.length / a.length * 10
+
+    const matched = typed.words.filter(tw => e.words.some(ew => wordsMatch(tw, ew)))
+    if (matched.length && matched.join('').length >= 4 && matched.length / typed.words.length >= 0.5) {
+        return 500 + matched.length / typed.words.length * 10
+    }
+    return 0
+}
+
+function findAnswer(q, text) {
+    const norm = normAnswer(text)
+    if (!norm) return null
+    const typed = { norm, collapsed: collapseRepeats(norm), digits: norm.replace(/\D/g, ''), words: answerWords(text) }
+    let best = 0
+    let pool = []
+    q.entries.forEach(e => {
+        const score = Math.round(matchScore(typed, e) * 100) / 100
+        if (!score) return
+        if (score > best) {
+            best = score
+            pool = [e]
+        } else if (score === best) {
+            pool.push(e)
+        }
+    })
+    if (!pool.length) return null
+    const generous = best >= 900
+    pool.sort((x, y) => generous ? y.tier.points - x.tier.points : x.tier.points - y.tier.points)
+    return pool[0]
+}
+
+function formatM(m) {
+    return `${Number(m).toLocaleString('en-US')} m`
+}
+
+function krProgress() {
+    const total = krResults.reduce((sum, r) => sum + tierByKey(r.tier).points, 0)
+    return Math.min(1, total / (Math.max(1, krQuestions.length) * KR_PAN_POINTS))
+}
+
+function setKrPan(animate) {
+    krscene.classList.toggle('still', !animate)
+    const room = Math.max(0, krscene.offsetHeight - krview.clientHeight)
+    krscene.style.transform = `translateY(-${(krProgress() * room).toFixed(1)}px)`
+}
+
+function showKrillionRound() {
+    const q = krQuestions[krIndex]
+    krState = { q, tried: [], triedText: [], done: false, running: false, pendingStart: false, timer: null, end: 0 }
+
+    prompt.textContent = q.question
+    prompt.style.marginBottom = '10px'
+    mainbox.classList.add('wide')
+    refitMaps = null
+
+    combined.hidden = true
+    totalcard.hidden = true
+    krtotalcard.hidden = true
+    mapcard.hidden = true
+    krcard.hidden = false
+
+    krcount.textContent = `question ${krIndex + 1} of ${krQuestions.length}`
+    krbar.hidden = false
+    setKrPan(false)
+    krsubmit.classList.remove('ready')
+    krinput.value = ''
+    krfeedback.textContent = ''
+    krtried.textContent = ''
+    krresult.hidden = true
+    krnext.textContent = krIndex < krQuestions.length - 1 ? 'CONTINUE' : 'SEE RESULTS'
+    krringfg.style.strokeDashoffset = '0'
+    krclock.textContent = KR_SECONDS
+    krcard.classList.remove('low')
+
+    if (mainbox.classList.contains('prestart')) krState.pendingStart = true
+    else startKrTimer()
+}
+
+function startKrTimer() {
+    clearInterval(krState.timer)
+    krState.pendingStart = false
+    krState.running = true
+    krState.end = Date.now() + KR_SECONDS * 1000
+    tickKr()
+    krState.timer = setInterval(tickKr, 100)
+    krinput.focus()
+}
+
+function tickKr() {
+    const left = Math.max(0, krState.end - Date.now())
+    krringfg.style.strokeDashoffset = `${100 - left / (KR_SECONDS * 1000) * 100}`
+    krclock.textContent = Math.ceil(left / 1000)
+    krcard.classList.toggle('low', left <= 5000)
+    if (left <= 0) finishKr(null)
+}
+
+function krFeedback(text) {
+    krfeedback.textContent = text
+    krinput.classList.remove('shake')
+    void krinput.offsetWidth
+    krinput.classList.add('shake')
+}
+
+function submitKr() {
+    const s = krState
+    if (!s.q || s.done || !s.running) return
+    const typed = krinput.value.trim()
+    if (!typed) return
+    const norm = normAnswer(typed)
+    if (!norm) {
+        krFeedback('type a real answer')
+        return
+    }
+    if (s.tried.includes(norm)) {
+        krFeedback('already tried that')
+        return
+    }
+    const hit = findAnswer(s.q, typed)
+    if (hit) {
+        finishKr({ typed, entry: hit })
+        return
+    }
+    s.tried.push(norm)
+    s.triedText.push(typed)
+    krFeedback('not on the list, keep trying')
+    krtried.textContent = `tried: ${s.triedText.join(', ')}`
+    krinput.value = ''
+    krsubmit.classList.remove('ready')
+    krinput.focus()
+}
+
+function finishKr(hit, passed) {
+    const s = krState
+    if (s.done) return
+    s.done = true
+    s.running = false
+    clearInterval(s.timer)
+
+    const tier = hit ? hit.entry.tier : KR_MISS
+    krResults.push({
+        q: s.q,
+        typed: hit ? hit.typed : '',
+        matched: hit ? hit.entry.text : '',
+        tier: tier.key
+    })
+    saveProgress()
+
+    krbar.hidden = true
+    krfeedback.textContent = ''
+    krtried.textContent = ''
+    krresulttop.textContent = hit ? `you said ${hit.entry.text}` : passed ? 'you passed' : 'no valid answer in time'
+    krpoints.textContent = `+${tier.points}`
+    krtier.textContent = hit ? `${tier.name} · ${formatM(tier.m)}` : passed ? 'Miss · passed' : "Miss · time's up"
+    krresult.hidden = false
+    setKrPan(true)
+}
+
+function nextKrRound() {
+    if (krIndex < krQuestions.length - 1) {
+        krIndex += 1
+        showKrillionRound()
+    } else {
         showCombinedFinal()
     }
 }
 
+function buildKrPanel(slot, r) {
+    const list = slot.querySelector('.krlist')
+    const search = slot.querySelector('.krsearch')
+    const empty = slot.querySelector('.krempty')
+    const panel = slot.querySelector('.statspanel')
+
+    KR_TIERS.forEach(t => {
+        const answers = [...new Set(r.q.tiers[t.key] || [])]
+        if (!answers.length) return
+        const block = document.createElement('div')
+        block.className = 'krtier'
+        const title = document.createElement('label')
+        title.className = 'infotext krtiername'
+        title.textContent = `${t.name} · ${t.points} pts · ${formatM(t.m)}`
+        const chips = document.createElement('div')
+        chips.className = 'krchips'
+        answers.forEach(a => {
+            const chip = document.createElement('span')
+            chip.className = 'krchip'
+            chip.textContent = a
+            chip.dataset.raw = a.toLowerCase()
+            chip.dataset.norm = normAnswer(a)
+            if (r.tier === t.key && r.matched === a) chip.classList.add('mine')
+            chips.appendChild(chip)
+        })
+        block.append(title, chips)
+        list.appendChild(block)
+    })
+
+    search.addEventListener('input', () => {
+        const raw = search.value.trim().toLowerCase()
+        const q = normAnswer(search.value)
+        let any = false
+        list.querySelectorAll('.krtier').forEach(block => {
+            let shown = 0
+            block.querySelectorAll('.krchip').forEach(chip => {
+                const hit = !raw || (q && chip.dataset.norm.includes(q)) || chip.dataset.raw.includes(raw)
+                chip.hidden = !hit
+                if (hit) shown++
+            })
+            block.hidden = !shown
+            if (shown) any = true
+        })
+        empty.hidden = any
+    })
+
+    slot.querySelector('.eyebtn').addEventListener('click', () => {
+        panel.hidden = !panel.hidden
+    })
+}
+
+function fillKrRows() {
+    finalKr.textContent = ''
+    krResults.forEach(r => {
+        const slot = krWrapTemplate.content.firstElementChild.cloneNode(true)
+        const tier = tierByKey(r.tier)
+        const name = slot.querySelector('.resultname')
+        name.textContent = r.q.question
+        name.title = r.q.question
+        slot.querySelector('.resultdetail').textContent = r.matched ? `You said ${r.matched}` : 'No valid answer'
+        slot.querySelector('.resultvalue').textContent = `+${tier.points}`
+        slot.querySelector('.resultjudge').textContent = `${tier.name} · ${formatM(tier.m)}`
+        buildKrPanel(slot, r)
+        finalKr.appendChild(slot)
+    })
+}
+
 function showCombinedFinal() {
     mainbox.classList.add('wide', 'final')
+    mainbox.classList.toggle('haskr', krQuestions.length > 0)
     refitMaps = null
     prompt.textContent = 'Final results'
+    prompt.style.marginBottom = '10px'
     setProgress('')
 
     mapcard.hidden = true
+    krcard.hidden = true
     combined.hidden = false
     totalcard.hidden = false
     fillRows(finalItems, results, fillItemRow)
     fillRows(finalMaps, mapResults, fillMapRow)
+    finalMapCol.hidden = !maps.length
 
     const accs = results.map(r => r.acc).concat(mapResults.map(r => r.acc))
     totalacc.textContent = formatAcc(accs.reduce((sum, a) => sum + a, 0) / accs.length)
+
+    finalKrCol.hidden = !krResults.length
+    krtotalcard.hidden = !krResults.length
+    if (krResults.length) {
+        fillKrRows()
+        const pts = krResults.reduce((sum, r) => sum + tierByKey(r.tier).points, 0)
+        const m = krResults.reduce((sum, r) => sum + tierByKey(r.tier).m, 0)
+        krtotalpts.textContent = `${pts} pts`
+        krtotalm.textContent = formatM(m)
+    }
 }
 
 function next() {
@@ -764,7 +1238,18 @@ lightbox.addEventListener('click', () => { if (closeLight) closeLight() })
 minimap.addEventListener('click', placeGuess)
 mapSubmit.addEventListener('click', submitMapGuess)
 mapNext.addEventListener('click', nextMapRound)
-locZoom.addEventListener('click  ', () => expandImage(locimg))
+locZoom.addEventListener('click', () => expandImage(locimg))
+krsubmit.addEventListener('click', submitKr)
+krinput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitKr()
+})
+krnext.addEventListener('click', nextKrRound)
+krpass.addEventListener('click', () => {
+    if (krState.running) finishKr(null, true)
+})
+krinput.addEventListener('input', () => krsubmit.classList.toggle('ready', krinput.value.trim().length > 0))
+krscene.addEventListener('load', () => setKrPan(false))
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => setKrPan(false)).observe(krview)
 locimg.addEventListener('load', fitBoth)
 miniimg.addEventListener('load', fitBoth)
 window.addEventListener('resize', () => {
@@ -779,12 +1264,14 @@ startbtn.addEventListener('click', () => {
     mainbox.classList.remove('prestart')
     if (refitMaps) refitMaps()
     if (!input.hidden) input.focus()
+    if (krState.pendingStart) startKrTimer()
 })
 async function runfirst() {
     try {
         const data = await getDailyData()
         items = data.items
         maps = data.maps
+        krQuestions = data.kr
         setProgress()
         const dayNumber = Object.keys(dayInfo).sort().indexOf(DATE) + 1
         startnum.textContent = dayNumber > 0 ? `No. ${dayNumber}` : ''
@@ -804,10 +1291,11 @@ async function runfirst() {
         mapResults = mapResults.slice(0, maps.length)
         results.forEach((r, i) => { if (items[i]) r.row = items[i] })
         mapResults.forEach((r, i) => { if (maps[i]) r.row = maps[i] })
+        normalizeKrResults()
         index = results.length
-        const finished = results.length >= items.length && mapResults.length >= maps.length
+        const finished = results.length >= items.length && mapResults.length >= maps.length && krResults.length >= krQuestions.length
         if (finished) startbtn.textContent = 'VIEW RESULTS'
-        else if (results.length || mapResults.length) startbtn.textContent = 'CONTINUE'
+        else if (results.length || mapResults.length || krResults.length) startbtn.textContent = 'CONTINUE'
 
         if (index >= items.length) {
             finishItems()

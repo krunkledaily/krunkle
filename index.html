@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <img src="background.png" class="bg-img">
   <button id="archivebtn" class="archivebtn" title="Archive"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></button>
 
   <div class="mainbox prestart">
 
-    <!-- start thing -->
     <div class="startbox">
       <label id="startnum" class="infotext startnum"></label>
       <img src="krunker.png" class="startlogo">
@@ -90,6 +90,36 @@
             <label class="infotext judgetext" id="mapjudge"></label>
           </div>
           <button class="playbutton continuebutton" id="mapnext">CONTINUE</button>
+        </div>
+      </div>
+
+      <div class="krcard" id="krcard" hidden>
+        <label class="infotext smalltext" id="krcount"></label>
+        <div class="krbox">
+          <div class="krview"><img class="krscene" id="krscene" src="krillion.png" alt="" draggable="false" /></div>
+          <div class="krhints">
+            <label class="infotext krfeedback" id="krfeedback"></label>
+            <label class="infotext krtried" id="krtried"></label>
+          </div>
+          <div class="krdock">
+            <div class="krbar" id="krbar">
+              <div class="krring">
+                <svg viewBox="0 0 48 48"><circle class="krringbg" cx="24" cy="24" r="20"/><circle class="krringfg" id="krringfg" cx="24" cy="24" r="20" pathLength="100"/></svg>
+                <label class="infotext krclock" id="krclock">30</label>
+              </div>
+              <input id="krinput" type="text" placeholder="Type one answer..." autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <button class="krpass" id="krpass">PASS</button>
+              <button class="krclimb" id="krsubmit">CLIMB</button>
+            </div>
+            <div class="maprresult krresult" id="krresult" hidden>
+              <div class="mapinfo">
+                <label class="infotext smalltext" id="krresulttop"></label>
+                <label class="multtext" id="krpoints"></label>
+                <label class="infotext judgetext" id="krtier"></label>
+              </div>
+              <button class="playbutton continuebutton" id="krnext">CONTINUE</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -207,7 +237,7 @@
             </div>
           </div>
         </div>
-        <div class="finalcol">
+        <div class="finalcol" id="finalmapcol">
           <label class="infotext sectiontitle">Map results</label>
           <div class="rows" id="finalmaps">
             <div class="resultwrap" hidden>
@@ -293,11 +323,23 @@
             </div>
           </div>
         </div>
+        <div class="finalcol" id="finalkrcol" hidden>
+          <label class="infotext sectiontitle">Krunkillion results</label>
+          <div class="rows" id="finalkr"></div>
+        </div>
       </div>
 
       <div class="avgcard totalcard" id="totalcard" hidden>
         <label class="infotext totalsmall">total accuracy</label>
         <label class="multtext" id="totalacc"></label>
+      </div>
+
+      <div class="avgcard totalcard" id="krtotalcard" hidden>
+        <label class="infotext totalsmall">krillion score</label>
+        <div class="totalright">
+          <label class="multtext" id="krtotalpts"></label>
+          <label class="infotext totalsmall" id="krtotalm"></label>
+        </div>
       </div>
     </div>
 
@@ -320,6 +362,29 @@
 
   <template id="tpl-archiveday"><button class="archiveday"></button></template>
   <template id="tpl-dot"><div class="dot"></div></template>
+  <template id="tpl-krwrap">
+    <div class="krwrap">
+      <div class="resultrow krrow">
+        <div class="resulttext">
+          <label class="infotext resultname"></label>
+          <label class="infotext resultdetail"></label>
+        </div>
+        <div class="resultmult">
+          <label class="infotext resultvalue"></label>
+          <div class="resultsub">
+            <label class="infotext resultjudge"></label>
+            <button class="eyebtn" title="Show every answer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="statspanel" hidden>
+        <label class="infotext statstitle">all answers</label>
+        <input class="krsearch" type="text" placeholder="search answers" autocomplete="off" spellcheck="false" />
+        <div class="krlist"></div>
+        <label class="infotext statsnote krempty" hidden>nothing found</label>
+      </div>
+    </div>
+  </template>
 
   <script src="app.js"></script>
 </body>

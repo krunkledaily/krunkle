@@ -76,11 +76,15 @@ input[type="number"] {
   border: none;
   background-color: var(--spruce);
   color: var(--astra);
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  margin: 8px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 1000;
+  pointer-events: auto;
+  touch-action: manipulation;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -265,6 +269,17 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   font-size: 50px;
 }
 
+.bg-img {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100vw;
+  height: auto;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+
 .infotext {
   font: bold;
   font-family: 'FFF Forward', sans-serif;
@@ -384,6 +399,7 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
 .minimap {
   position: relative;
   display: inline-block;
+  touch-action: manipulation;
   line-height: 0;
   max-width: 100%;
   border: 4px solid var(--astra);
@@ -818,7 +834,6 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   max-width: 600px !important;
 }
 
-/* ---------- everything below was inline style / created in JS before ---------- */
 
 [hidden] { display: none !important; }
 
@@ -845,7 +860,6 @@ body { background-color: #dadada; }
   color: rgba(255, 255, 255, 0.575);
 }
 
-/* result rows */
 .resultname {
   text-align: left;
   color: var(--kr, var(--astra));
@@ -860,11 +874,9 @@ body { background-color: #dadada; }
   color: rgba(255, 255, 255, 0.575);
 }
 
-/* map round */
 #mapsubmit { opacity: 0.5; }
 #mapsubmit.ready { opacity: 1; }
 
-/* stats panel */
 .pricestats,
 .mapstats {
   display: flex;
@@ -950,3 +962,359 @@ body { background-color: #dadada; }
 }
 
 .minipan { display: block; }
+.krcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  margin: 10px;
+  margin-top: 0px;
+}
+
+.krbox {
+  position: relative;
+  box-sizing: border-box;
+  width: 82%;
+  max-width: 760px;
+  height: clamp(280px, calc(100vh - 320px), 440px);
+  background-color: #ffffff;
+  border-radius: 24px;
+  corner-shape: squircle;
+  overflow: hidden;
+  box-shadow: 0px 10px 30px rgba(45, 55, 59, 0.25);
+}
+
+.krview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.krscene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  object-fit: cover;
+  object-position: top;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.krscene.still {
+  transition: none;
+}
+
+.krhints {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.krfeedback,
+.krtried {
+  max-width: 90%;
+  box-sizing: border-box;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background-color: var(--spruce);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.krfeedback:empty,
+.krtried:empty {
+  display: none;
+}
+
+.krdock {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  padding: 10px;
+  border-radius: 18px;
+  corner-shape: squircle;
+  background-color: var(--spruce);
+}
+
+.krbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.krring {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.krring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.krringbg {
+  fill: #1a2124;
+  stroke: rgba(255, 255, 255, 0.15);
+  stroke-width: 4;
+}
+
+.krringfg {
+  fill: none;
+  stroke: var(--bell);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.krcard.low .krringfg {
+  stroke: #ff6b5e;
+}
+
+.krclock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+#krinput {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  box-sizing: border-box;
+  appearance: none;
+  outline: none;
+  border: 2px solid var(--bell);
+  border-radius: 12px;
+  background-color: #1a2124;
+  color: #ffffff;
+  padding: 0 16px;
+  font-family: 'FFF Forward', sans-serif;
+  font-size: 18px;
+}
+
+#krinput::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#krinput.shake {
+  animation: shake 0.25s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.krpass,
+.krclimb {
+  appearance: none;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  font-family: 'FFF Forward', sans-serif;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.2s ease;
+}
+
+.krpass:hover,
+.krclimb:hover {
+  transform: scale(1.05);
+}
+
+.krpass {
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background-color: #1a2124;
+  color: #ffffff;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.krclimb {
+  border: none;
+  background-color: var(--bell);
+  color: #ffffff;
+  padding: 0 24px;
+  font-size: 16px;
+  opacity: 0.5;
+}
+
+.krclimb.ready {
+  opacity: 1;
+}
+
+.krresult {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .krbox {
+    width: 100%;
+  }
+
+  .krbar {
+    gap: 6px;
+  }
+
+  .krring {
+    width: 40px;
+    height: 40px;
+  }
+
+  .krpass {
+    padding: 0 10px;
+  }
+
+  .krclimb {
+    padding: 0 12px;
+  }
+}
+
+.totalright {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.mainbox.wide.final.haskr {
+  max-width: 1280px;
+}
+
+.krrow .resulttext label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.krrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name"
+    "detail value"
+    "sub sub";
+  align-items: center;
+  column-gap: 15px;
+  row-gap: 6px;
+}
+
+.krrow .resulttext,
+.krrow .resultmult {
+  display: contents;
+}
+
+.krrow .resultname {
+  grid-area: name;
+  font-size: 16px;
+}
+
+.krrow .resultdetail {
+  grid-area: detail;
+  font-size: 14px;
+}
+
+.krrow .resultvalue {
+  grid-area: value;
+  justify-self: end;
+}
+
+.krrow .resultsub {
+  grid-area: sub;
+  justify-self: end;
+}
+
+.krsearch {
+  appearance: none;
+  border: none;
+  outline: none;
+  box-sizing: border-box;
+  width: 100%;
+  background-color: #ffffffcd;
+  color: var(--spruce);
+  padding: 8px 14px;
+  font-family: 'FFF Forward', sans-serif;
+  font-size: 14px;
+  border-radius: 12px;
+}
+
+.krlist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.krtier {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.krtiername {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-align: left;
+  color: var(--astra-dim);
+}
+
+.krchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.krchip {
+  font-family: 'FFF Forward', sans-serif;
+  font-size: 12px;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.18);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.krchip.mine {
+  background-color: var(--astra);
+  color: var(--bell);
+}
+
+.krempty {
+  display: block;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .mainbox.haskr .finalgrid {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mainbox.haskr .finalcol + .finalcol {
+    border-left: none;
+  }
+}
