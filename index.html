@@ -13,10 +13,30 @@
   <img src="background.png" class="bg-img">
   <button id="archivebtn" class="archivebtn" title="Archive"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></button>
 
+  <button id="statsbtn" class="statsbtn" title="Statistics">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none"
+       stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 3v18h18"/>
+    <rect x="6" y="12" width="3" height="6" rx="1"/>
+    <rect x="11" y="8" width="3" height="10" rx="1"/>
+    <rect x="16" y="4" width="3" height="14" rx="1"/>
+  </svg>
+</button>
+
+
+
+
+
+
+
   <div class="mainbox prestart">
 
     <div class="startbox">
-      <label id="startnum" class="infotext startnum"></label>
+      <div class="startrow">
+        <label id="startplayers" class="infotext startplayers"></label>
+        <label id="startnum" class="infotext startnum"></label>
+      </div>
       <img src="krunker.png" class="startlogo">
       <label class="boldtext">Krunkle</label>
       <label id="startdate" class="infotext startdate"></label>
@@ -356,10 +376,19 @@
     </div>
   </div>
 
+  <div class="popover statspop" id="statspopover" hidden>
+    <div class="pophead">
+      <label class="boldtext poptitle">Stats</label>
+    </div>
+    <div class="popbody">
+      <label class="infotext statsnote" id="statsempty" hidden>play a day to see stats</label>
+      <div class="statslist" id="statslist"></div>
+    </div>
+  </div>
+
   <div class="lightbox" hidden>
     <img class="lightimg" alt="">
   </div>
-
   <template id="tpl-archiveday"><button class="archiveday"></button></template>
   <template id="tpl-dot"><div class="dot"></div></template>
   <template id="tpl-krwrap">

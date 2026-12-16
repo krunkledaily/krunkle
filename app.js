@@ -11,11 +11,16 @@ const progress = document.querySelector('#progress')
 const guestext = document.querySelector('#guesscardinput')
 const anstext = document.querySelector('#answercardinput')
 const multtext = document.querySelector('#multtext')
+const statsbtn = document.querySelector('#statsbtn')
+const statsPopover = document.querySelector('#statspopover')
+const statsList = document.querySelector('#statslist')
+const statsEmpty = document.querySelector('#statsempty')
 const judgetext = document.querySelector('#judgetext')
 const continuebtn = document.querySelector('#continue')
 const archivebtn = document.querySelector('#archivebtn')
 const startbtn = document.querySelector('#startbtn')
 const startnum = document.querySelector('#startnum')
+const startplayers = document.querySelector('#startplayers')
 const startdate = document.querySelector('#startdate')
 const midcard = document.querySelector('.midcard')
 const mapsview = document.querySelector('.mapsview')
@@ -307,7 +312,11 @@ async function sendResult(key, params) {
         return null
     }
 }
-
+async function showPlayerCount() {
+    const stats = await sendResult('q0', {})
+    const n = stats && Number(stats.total)
+    startplayers.textContent = n > 0 ? `${n} player${n === 1 ? '' : 's'} played` : ''
+}
 function formatKr(n) {
     return `${Number(n).toLocaleString('en-US')}kr`
 }
@@ -392,33 +401,101 @@ function closePopover(instant) {
     popcatcher.hidden = true
     document.removeEventListener('keydown', p.onKey)
     window.removeEventListener('resize', p.onResize)
-    popover.classList.remove('open')
+    p.el.classList.remove('open')
     clearTimeout(closeTimer)
-    if (instant === true) popover.hidden = true
-    else closeTimer = setTimeout(() => { popover.hidden = true }, 160)
+    if (instant === true) p.el.hidden = true
+    else closeTimer = setTimeout(() => { p.el.hidden = true }, 160)
+}
+function loadAllDays() {
+    const days = []
+    for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)
+        const m = k && k.match(/^krunkle\|(\d{4}-\d{2}-\d{2})$/)
+        if (!m) continue
+        try {
+            const s = JSON.parse(localStorage.getItem(k))
+            if (s) days.push({ date: m[1], ...s })
+        } catch (err) {
+            console.error(err)
+        }
+    }
+    return days
 }
 
-function togglePopover(btn, width) {
+function average(list) {
+    return list.length ? list.reduce((a, b) => a + b, 0) / list.length : null
+}
+
+function addStatRow(label, value, sub) {
+    const row = document.createElement('div')
+    row.className = 'statrow'
+    const left = document.createElement('label')
+    left.className = 'infotext'
+    left.textContent = label
+    const right = document.createElement('div')
+    right.className = 'statvalue'
+    const big = document.createElement('label')
+    big.className = 'multtext'
+    big.textContent = value
+    right.appendChild(big)
+    if (sub) {
+        const small = document.createElement('label')
+        small.className = 'infotext totalsmall'
+        small.textContent = sub
+        right.appendChild(small)
+    }
+    row.append(left, right)
+    statsList.appendChild(row)
+}
+
+function buildStats() {
+    statsList.textContent = ''
+    const days = loadAllDays()
+    const played = days.filter(d => (d.results || []).length + (d.mapResults || []).length + (d.krResults || []).length > 0)
+    statsEmpty.hidden = played.length > 0
+    if (!played.length) return
+
+    const itemRes = played.flatMap(d => d.results || [])
+    const mapRes = played.flatMap(d => d.mapResults || [])
+    const krRes = played.flatMap(d => d.krResults || [])
+    const done = played.filter(d => dayStatus(d.date) === 'done').length
+
+    addStatRow('Days played', String(played.length), `${done} completed`)
+
+    const priceAvg = average(itemRes.map(r => r.acc))
+    if (priceAvg !== null) addStatRow('Price accuracy', formatAcc(priceAvg), `${itemRes.length} guesses`)
+
+    const mapAvg = average(mapRes.map(r => r.acc))
+    if (mapAvg !== null) addStatRow('Map accuracy', formatAcc(mapAvg), `${mapRes.length} guesses`)
+
+    const all = itemRes.concat(mapRes).map(r => r.acc)
+    if (all.length) addStatRow('Overall accuracy', formatAcc(average(all)))
+
+    if (krRes.length) {
+        const pts = average(krRes.map(r => tierByKey(r.tier).points))
+        const m = average(krRes.map(r => tierByKey(r.tier).m))
+        addStatRow('Krillion avg', `${pts.toFixed(1)} pts`, `${formatM(Math.round(m))} · ${krRes.length} questions`)
+    }
+}
+function togglePopover(btn, el, build) {
     if (openPopover && openPopover.btn === btn) {
         closePopover()
         return
     }
     closePopover(true)
     clearTimeout(closeTimer)
-    buildArchive()
+    ;[popover, statsPopover].forEach(p => {
+        p.hidden = true
+        p.classList.remove('open')
+    })
+    build()
     popcatcher.hidden = false
-    popover.hidden = false
+    el.hidden = false
 
-    const vw = document.documentElement.clientWidth
     const vh = window.innerHeight
     const r = btn.getBoundingClientRect()
-    const w = Math.min(width, vw - 16)
-    popover.style.width = `${w}px`
-
     const top = Math.max(8, r.bottom + 8)
-    popover.style.top = `${top}px`
-    popover.style.maxHeight = `${vh - top - 8}px`
-    popover.style.left = `${r.right + w <= vw - 8 ? r.right : Math.max(8, vw - 8 - w)}px`
+    el.style.maxHeight = `${vh - top - 8}px`
 
     const onKey = e => {
         if (e.key === 'Escape') closePopover()
@@ -426,10 +503,10 @@ function togglePopover(btn, width) {
     const onResize = () => closePopover(true)
     document.addEventListener('keydown', onKey)
     window.addEventListener('resize', onResize)
-    openPopover = { btn, onKey, onResize }
+    openPopover = { btn, el, onKey, onResize }
 
-    popover.scrollTop = popover.scrollHeight
-    requestAnimationFrame(() => requestAnimationFrame(() => popover.classList.add('open')))
+    el.scrollTop = el === popover ? el.scrollHeight : 0
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')))
 }
 
 function buildArchive() {
@@ -1232,7 +1309,8 @@ function finishItems() {
 
 document.querySelectorAll('.resultwrap').forEach(wireStats)
 document.querySelectorAll('.locthumb').forEach(img => img.addEventListener('click', () => expandImage(img)))
-archivebtn.addEventListener('click', () => togglePopover(archivebtn, 320))
+archivebtn.addEventListener('click', () => togglePopover(archivebtn, popover, buildArchive))
+statsbtn.addEventListener('click', () => togglePopover(statsbtn, statsPopover, buildStats))
 popcatcher.addEventListener('click', () => closePopover())
 lightbox.addEventListener('click', () => { if (closeLight) closeLight() })
 minimap.addEventListener('click', placeGuess)
@@ -1275,6 +1353,7 @@ async function runfirst() {
         setProgress()
         const dayNumber = Object.keys(dayInfo).sort().indexOf(DATE) + 1
         startnum.textContent = dayNumber > 0 ? `No. ${dayNumber}` : ''
+        showPlayerCount()
         if (!items.length) {
             texts.textContent = "error"
             return

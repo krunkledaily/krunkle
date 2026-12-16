@@ -97,6 +97,46 @@ input[type="number"] {
   transform: scale(1.06);
 }
 
+
+
+
+
+
+
+.statsbtn {
+  appearance: none;
+  border: none;
+  background-color: var(--spruce);
+  color: var(--astra);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  position: fixed;
+  top: 10px;
+  left: 65px;
+  z-index: 1000;
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  filter: drop-shadow(0px 6px 12px rgba(53, 68, 74, 0.35));
+  transition: transform 0.1s ease;
+}
+
+.statsbtn:hover {
+  transform: scale(1.06);
+}
+
+
+
+
+
+
+
+
+
 .topfinal {
   display: flex;
   align-items: center;
@@ -323,7 +363,7 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   font-family: 'FFF Forward', sans-serif;
   font-size: 20px;
 
-  width: 420px;
+  width: 70%;
   height: 50px;
   margin-bottom: 20px;
   border-radius: 20px;
@@ -720,13 +760,16 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   z-index: 901;
   box-sizing: border-box;
   overflow-y: auto;
-  background-color: var(--bell);
+  background-color: var(--spruce);
   border-radius: 24px;
   corner-shape: squircle;
   padding: 16px;
   box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.10);
   opacity: 0;
   transition: opacity 0.15s ease;
+  top: 70px;
+  left: 10px;
+  width: 250px;
 }
 
 .popover.open {
@@ -764,7 +807,7 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
   padding: 0;
   border-radius: 6px;
   cursor: pointer;
-  background-color: rgba(53, 68, 74, 0.3);
+  background-color: rgba(90, 117, 127, 0.3);
   transition: transform 0.1s ease;
 }
 
@@ -781,12 +824,12 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
 }
 
 .archiveday.current {
-  outline: 3px solid var(--spruce);
-  outline-offset: 1px;
+  outline: 3px solid var(--bell);
+  outline-offset: -3px;
 }
 
 .archiveday.empty {
-  background-color: rgba(53, 68, 74, 0.1);
+  background-color: rgba(0, 0, 0, 0.1);
   cursor: default;
   pointer-events: none;
 }
@@ -1317,4 +1360,114 @@ body { background-color: #dadada; }
   .mainbox.haskr .finalcol + .finalcol {
     border-left: none;
   }
+}
+
+.statspop {
+  left: 10px;
+  width: 280px;
+}
+
+.statslist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.statrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  corner-shape: squircle;
+  padding: 10px 12px;
+}
+
+.statrow > .infotext {
+  font-size: 13px;
+  text-align: left;
+}
+
+.statvalue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.statvalue .multtext {
+  font-size: 12px;
+}
+
+.statspop .statsnote {
+  display: block;
+  text-align: center;
+}
+
+/* krillion result: stop overflowing the dock */
+.krresult .mapinfo {
+  min-width: 0;
+}
+
+.krresult .mapinfo label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .statspop {
+    left: 10px;
+    width: calc(100% - 20px);
+    max-width: 320px;
+  }
+
+  .krresult {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .krresult .mapinfo {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    width: 100%;
+    row-gap: 2px;
+  }
+
+  .krresult .mapinfo > :first-child {
+    grid-column: 1;
+  }
+
+  .krresult .mapinfo label {
+    text-align: center;
+  }
+
+  .krresult .continuebutton {
+    width: 100%;
+  }
+
+  .krdock {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+  }
+}
+
+.startrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px 28px 0 28px;
+}
+
+.startrow .startnum {
+  margin: 0;
+  align-self: auto;
+  text-align: right;
+}
+
+.startplayers {
+  text-align: left;
+  color: var(--astra-dim);
 }
