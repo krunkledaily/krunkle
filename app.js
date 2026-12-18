@@ -458,15 +458,14 @@ function buildStats() {
     const itemRes = played.flatMap(d => d.results || [])
     const mapRes = played.flatMap(d => d.mapResults || [])
     const krRes = played.flatMap(d => d.krResults || [])
-    const done = played.filter(d => dayStatus(d.date) === 'done').length
 
-    addStatRow('Days played', String(played.length), `${done} completed`)
+    addStatRow('Days played', String(played.length))
 
     const priceAvg = average(itemRes.map(r => r.acc))
-    if (priceAvg !== null) addStatRow('Price accuracy', formatAcc(priceAvg), `${itemRes.length} guesses`)
+    if (priceAvg !== null) addStatRow('Price accuracy', formatAcc(priceAvg))
 
     const mapAvg = average(mapRes.map(r => r.acc))
-    if (mapAvg !== null) addStatRow('Map accuracy', formatAcc(mapAvg), `${mapRes.length} guesses`)
+    if (mapAvg !== null) addStatRow('Map accuracy', formatAcc(mapAvg))
 
     const all = itemRes.concat(mapRes).map(r => r.acc)
     if (all.length) addStatRow('Overall accuracy', formatAcc(average(all)))
@@ -474,9 +473,11 @@ function buildStats() {
     if (krRes.length) {
         const pts = average(krRes.map(r => tierByKey(r.tier).points))
         const m = average(krRes.map(r => tierByKey(r.tier).m))
-        addStatRow('Krillion avg', `${pts.toFixed(1)} pts`, `${formatM(Math.round(m))} · ${krRes.length} questions`)
+        addStatRow('Krillion avg', `${pts.toFixed(1)} pts`)
     }
 }
+
+
 function togglePopover(btn, el, build) {
     if (openPopover && openPopover.btn === btn) {
         closePopover()
