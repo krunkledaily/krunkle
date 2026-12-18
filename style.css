@@ -816,7 +816,7 @@ background-color: color-mix(in srgb, var(--bell) 75%, black 25%);  border-radius
 }
 
 .archiveday.part {
-  background-color: rgba(251, 233, 196, 0.5);
+  background-color: rgba(255, 255, 255, 0.5);
 }
 
 .archiveday.done {
